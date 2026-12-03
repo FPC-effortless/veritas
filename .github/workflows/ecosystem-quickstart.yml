@@ -10,6 +10,7 @@ on:
       - 'pyproject.toml'
       - 'LICENSE'
       - 'tools/ecosystem_install_smoke.py'
+      - 'tools/verify_workstation_recovery.py'
       - 'tests/unit/test_ecosystem_quickstart.py'
       - 'tests/unit/test_memory_campaign.py'
       - '.github/workflows/ecosystem-quickstart.yml'
@@ -32,6 +33,18 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Build wheels, inspect licenses, install in isolation, compare and reverify
         run: python tools/ecosystem_install_smoke.py --output "$RUNNER_TEMP/ecosystem-acceptance"
+      - name: Exercise loopback recovery with the installed wheels
+        shell: bash
+        run: |
+          set -euo pipefail
+          installation="$RUNNER_TEMP/ecosystem-acceptance"
+          python_bin="$installation/venv/bin/python"
+          "$python_bin" -m pip install --require-hashes -r integrations/trainlab/requirements-server.txt
+          install -d -m 700 "$RUNNER_TEMP/workstation-fixture"
+          "$python_bin" -I tools/verify_workstation_recovery.py \
+            --checkout "$GITHUB_WORKSPACE" --expected-revision "$(git rev-parse HEAD)" \
+            --work-parent "$RUNNER_TEMP/workstation-fixture" \
+            --output "$installation/workstation-recovery.json"
       - name: Install sibling packages for software falsifiers
         run: python -m pip install '.[test]' ./integrations/forge ./integrations/trainlab ./integrations/research_lab
       - name: Check tampering, metadata binding, verifier controls and shared evidence

@@ -6,7 +6,6 @@ Only TRAIN/validation are selected; Forge still verifies all release bytes.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -14,8 +13,6 @@ from pathlib import Path
 from forge_data.dataset import Dataset
 from trainlab.runner import (
     LabError,
-    _constant,
-    _pairs,
     contained_file,
     digest,
     load_config,
@@ -26,7 +23,7 @@ from trainlab.runner import (
 
 from investigation_world.benchmark.lifecycle_observability import audit_pair
 
-from .adapters import import_forge, import_trainlab
+from .adapters import import_forge, import_trainlab, read_pinned_json
 from .core import Controller, name
 from .ecosystem import _runtime, _sha
 from .evidence import link, put_node
@@ -44,14 +41,6 @@ REVIEW_CHECKS = (
 def _require(condition, message):
     if not condition:
         raise LabError(message)
-
-
-def _pinned_json(path, pin):
-    with path.open("rb") as stream:
-        data = stream.read(1024 * 1024 + 1)
-    _require(len(data) <= 1024 * 1024 and hashlib.sha256(data).hexdigest() == pin,
-             "pinned JSON mismatch")
-    return json.loads(data, object_pairs_hook=_pairs, parse_constant=_constant), data
 
 
 def _files(spec, source):
@@ -98,7 +87,7 @@ def prepare(spec_path: Path, root: Path):
 
 def _load(root, pin):
     protocol_path = contained_file(root, "protocol.json")
-    p, _ = _pinned_json(protocol_path, pin)
+    p, _ = read_pinned_json(protocol_path, pin)
     _require(set(p) == {"schema", "spec", "runtime", "files"} and p["schema"] == SCHEMA,
              "invalid frozen protocol")
     _require(p["runtime"] == _runtime(), "frozen runtime changed")
@@ -216,7 +205,7 @@ def verify(root: Path, pin: str):
 def _review(root, pin, report, review_path, review_sha256):
     """Bind one explicit operator review, including refusals, to this campaign."""
     p = _load(root, pin)
-    review, review_bytes = _pinned_json(Path(review_path).resolve(), review_sha256)
+    review, review_bytes = read_pinned_json(Path(review_path).resolve(), review_sha256)
     _require(isinstance(review, dict) and set(review) == {
         "schema", "protocol_sha256", "report_sha256", "verdict", "findings",
         "independence", "reviewer", "summary", "checks"
@@ -253,7 +242,7 @@ def _review(root, pin, report, review_path, review_sha256):
             stream.write(review_bytes)
     except FileExistsError:
         pass
-    _pinned_json(contained_file(root, "review.json"), review_sha256)
+    read_pinned_json(contained_file(root, "review.json"), review_sha256)
     lab = Controller(root / "research_lab")
     review_id = "preflight-review." + review_sha256[:24]
     put_node(lab, review_id, "evidence", review)

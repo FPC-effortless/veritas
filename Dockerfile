@@ -15,6 +15,7 @@ COPY src/ ./src/
 RUN --mount=type=secret,id=proxy_ca,target=/etc/ssl/certs/ca-certificates.crt \
     export PIP_CERT=/etc/ssl/certs/ca-certificates.crt; \
     apk add --no-cache python-3.12=3.12.16-r3 py3.12-pip=26.2.2-r2 \
+        openssl-4.0-libcrypto=4.0.4-r0 openssl-4.0-libssl=4.0.4-r0 \
         libstdc++=16.2.0-r2 libgomp=16.2.0-r2 && \
     /usr/bin/python3.12 -m venv --without-pip /opt/venv && \
     /usr/bin/python3.12 -m pip --python /opt/venv/bin/python install . && \
