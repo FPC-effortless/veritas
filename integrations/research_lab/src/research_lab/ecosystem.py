@@ -7,8 +7,11 @@ import hashlib
 import importlib.metadata
 import importlib.util
 import json
+import re
 import shutil
+import sqlite3
 import sys
+from contextlib import closing, contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -383,6 +386,144 @@ def _envelope(root, report):
     return record.model_dump(mode="json")
 
 
+def _comparison_graph(root, report):
+    from .adapters import forge_node, trainlab_node
+    from .core import name
+
+    if (
+        not isinstance(report, dict)
+        or set(report)
+        != {
+            "schema",
+            "source_kind",
+            "dataset",
+            "code_environment",
+            "models",
+            "training",
+            "protocol_sha256",
+            "results",
+            "verification",
+            "promotion",
+        }
+        or report["schema"] != SCHEMA
+        or report["source_kind"] != "CONSTRUCTED"
+        or not isinstance(report["results"], dict)
+        or set(report["results"]) != set(AGENTS)
+        or not isinstance(report["dataset"], dict)
+        or "manifest_sha256" not in report["dataset"]
+    ):
+        raise LabError("unsupported comparison report for research index")
+    finding = "comparison." + _sha(report)[:24]
+    dataset = forge_node(root / "agents/dataset", report["dataset"]["manifest_sha256"])
+    nodes = [dataset, (finding, "finding", report)]
+    links = []
+    for policy, result in report["results"].items():
+        if (
+            not isinstance(result, dict)
+            or set(result)
+            != {
+                "run_id",
+                "receipt_sha256",
+                "predictions_sha256",
+                "mean_reward",
+                "cases",
+                "elapsed_seconds",
+            }
+            or not all(
+                isinstance(result[key], str) and re.fullmatch("[a-f0-9]{64}", result[key])
+                for key in ("receipt_sha256", "predictions_sha256")
+            )
+        ):
+            raise LabError("unsupported comparison run reference")
+        run_id = name(result["run_id"])
+        path = contained_file(root, f"runs/{run_id}/run.json")
+        node = trainlab_node(path.parent, result["receipt_sha256"])
+        record = node[2]["run"]
+        if (
+            record["id"] != run_id
+            or record["name"] != policy
+            or record["status"] != "succeeded"
+            or record["artifacts"].get("predictions.json") != result["predictions_sha256"]
+        ):
+            raise LabError("indexed TrainLab receipt differs from the pinned comparison")
+        nodes.append(node)
+        links.append((finding, "derived_from", node[0]))
+    return nodes, links
+
+
+@contextmanager
+def _read_graph(root):
+    path = contained_file(root, "research_lab/lab.sqlite3")
+    wal, shm, journal = (
+        path.with_name(path.name + suffix) for suffix in ("-wal", "-shm", "-journal")
+    )
+    try:
+        for sidecar in (wal, shm, journal):
+            if sidecar.is_symlink() or (sidecar.exists() and not sidecar.is_file()):
+                raise LabError("invalid research index sidecar")
+        if journal.exists() or wal.exists() != shm.exists():
+            raise LabError(
+                "incomplete research index sidecars; restore a consistent SQLite snapshot"
+            )
+        # Read committed WAL state under SQLite locking when sidecars are present.
+        # A quiescent copy needs no sidecars. Use an immutable view only if its
+        # identity and absence of sidecars remain stable over the whole read.
+        before = path.stat()
+        live = wal.exists()
+        options = "?mode=ro" if live else "?mode=ro&immutable=1"
+        with closing(sqlite3.connect(path.as_uri() + options, uri=True, timeout=1)) as db:
+            db.execute("PRAGMA trusted_schema=OFF")
+            db.execute("BEGIN")
+            yield db
+        after = path.stat()
+        if not live and (
+            wal.exists()
+            or shm.exists()
+            or journal.exists()
+            or (before.st_ino, before.st_ctime_ns) != (after.st_ino, after.st_ctime_ns)
+        ):
+            raise LabError("research index changed during offline verification; retry")
+    except (OSError, sqlite3.Error) as exc:
+        raise LabError("research index is unavailable or unreadable") from exc
+
+
+def _verify_graph(root, report):
+    from .core import canonical, identity
+
+    nodes, links = _comparison_graph(root, report)
+    with _read_graph(root) as db:
+        for node_id, kind, body in nodes:
+            expected = (kind, canonical(body), identity({"kind": kind, "body": body}))
+            rows = db.execute(
+                "SELECT kind,body,pin FROM nodes WHERE id=? LIMIT 2", (node_id,)
+            ).fetchall()
+            if rows != [expected]:
+                raise LabError("research index differs from verified comparison evidence")
+        # Other research may cite this finding. Only this finding's derivation is fixed.
+        source, relation, _ = links[0]
+        rows = db.execute(
+            "SELECT source,relation,target FROM links WHERE source=? AND relation=? LIMIT ?",
+            (source, relation, len(links) + 1),
+        ).fetchall()
+        if sorted(rows) != sorted(links):
+            raise LabError("research index comparison derivation differs")
+
+
+def verify_index(root: Path, comparison_sha256: str):
+    """Recheck the index of a retained v1 comparison without executing its producer."""
+    from .adapters import read_pinned_json
+
+    root = root.resolve()
+    report, _ = read_pinned_json(contained_file(root, "comparison.json"), comparison_sha256)
+    _verify_graph(root, report)
+    return {
+        "schema": "veritas.ecosystem-index-verification.v1",
+        "comparison_sha256": comparison_sha256,
+        "research_index": "VERIFIED_AGAINST_PINNED_COMPARISON",
+        "score_recomputation": "NOT_PERFORMED",
+    }
+
+
 def verify(root: Path):
     root = root.resolve()
     report = _assess(root)
@@ -390,13 +531,13 @@ def verify(root: Path):
         contained_file(root, "evidence.json")
     ) != _envelope(root, report):
         raise LabError("stored report/evidence differs from reverified results")
+    _verify_graph(root, report)
     return report
 
 
 def run(root: Path):
     from forge_data.core import canonical, release
 
-    from .adapters import import_forge, import_trainlab
     from .core import Controller
     from .evidence import link, put_node
 
@@ -450,7 +591,7 @@ def run(root: Path):
         "seed": 7,
     }
     write_json(directory / "protocol.json", protocol)
-    dataset, payloads = _examples(directory, protocol)
+    _, payloads = _examples(directory, protocol)
     for name in AGENTS:
         path = directory / (name + ".json")
         write_json(path, _recipe(directory, name, protocol, len(payloads)))
@@ -461,13 +602,12 @@ def run(root: Path):
     write_json(root / "comparison.json", report)
     write_json(root / "evidence.json", _envelope(root, report))
     lab = Controller(root / "research_lab")
-    import_forge(lab, directory / "dataset", dataset.manifest_sha256)
-    for path in (root / "runs").glob("*"):
-        import_trainlab(lab, path)
-    finding = "comparison." + _sha(report)[:24]
-    put_node(lab, finding, "finding", report)
-    for record in report["results"].values():
-        link(lab, finding, "derived_from", "trainlab." + record["run_id"])
+    nodes, links = _comparison_graph(root, report)
+    with lab.transaction() as db:
+        for node in nodes:
+            put_node(lab, *node, db=db)
+        for edge in links:
+            link(lab, *edge, db=db)
     return verify(root)
 
 
@@ -476,13 +616,21 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ("run", "verify"):
         commands.add_parser(command).add_argument("directory", type=Path)
+    index = commands.add_parser(
+        "verify-index", help="verify a retained comparison's research index"
+    )
+    index.add_argument("directory", type=Path)
+    index.add_argument("--comparison-sha256", required=True)
     commands.add_parser("agent").add_argument("name", choices=AGENTS)
     args = parser.parse_args()
     try:
         if args.command == "agent":
             agent(args.name)
             return 0
-        result = run(args.directory) if args.command == "run" else verify(args.directory)
+        if args.command == "verify-index":
+            result = verify_index(args.directory, args.comparison_sha256)
+        else:
+            result = run(args.directory) if args.command == "run" else verify(args.directory)
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     except (OSError, ValueError, ImportError) as exc:

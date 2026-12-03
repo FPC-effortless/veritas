@@ -2,46 +2,86 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import shutil
 import subprocess
 import time
 from pathlib import Path
 
-from trainlab.runner import contained_file, digest, read_json, verify_run, write_json
+from trainlab.runner import (
+    _constant,
+    _pairs,
+    contained_file,
+    digest,
+    read_json,
+    verify_run,
+    write_json,
+)
 
 from .core import LabError, identity, name
 from .evidence import link, put_node, retrieve
 
 
-def import_trainlab(lab, directory):
+def read_pinned_json(path, pin):
+    with path.open("rb") as stream:
+        data = stream.read(1024 * 1024 + 1)
+    if len(data) > 1024 * 1024 or hashlib.sha256(data).hexdigest() != pin:
+        raise LabError("pinned JSON mismatch")
+    try:
+        return json.loads(data, object_pairs_hook=_pairs, parse_constant=_constant), data
+    except (UnicodeError, ValueError, RecursionError) as exc:
+        raise LabError("invalid pinned JSON document") from exc
+
+
+def trainlab_node(directory, receipt_sha256=None):
     directory = Path(directory).resolve()
-    if not verify_run(directory)["valid"]:
-        raise LabError("TrainLab receipt integrity failed")
-    record = read_json(contained_file(directory, "run.json"))
-    return put_node(
-        lab,
+    path = contained_file(directory, "run.json")
+
+    def receipt_generation():
+        # Finalized local stores must be quiescent. Check both the receipt inode
+        # and its containing directory so a replacement and restoration during
+        # TrainLab's own file reads cannot silently validate another receipt.
+        files = (path.lstat(), directory.stat())
+        return tuple((item.st_dev, item.st_ino, item.st_ctime_ns) for item in files)
+
+    try:
+        before = receipt_generation()
+        if receipt_sha256 is None:
+            receipt_sha256 = digest(path)
+        record, _ = read_pinned_json(path, receipt_sha256)
+        if not verify_run(directory)["valid"]:
+            raise LabError("TrainLab receipt integrity failed")
+        if before != receipt_generation():
+            raise LabError("TrainLab receipt changed during verification")
+    except OSError as exc:
+        raise LabError("TrainLab receipt unavailable during verification") from exc
+    return (
         "trainlab." + record["id"],
         "evidence",
         {
             "source": "TrainLab",
             "run": record,
-            "receipt_sha256": digest(directory / "run.json"),
+            "receipt_sha256": receipt_sha256,
             "status": "RECORDED_FILE_INTEGRITY_ONLY",
             "scientific_qualification": "NOT_QUALIFIED",
         },
     )
 
 
-def import_forge(lab, directory, manifest_sha256):
+def import_trainlab(lab, directory):
+    return put_node(lab, *trainlab_node(directory))
+
+
+def forge_node(directory, manifest_sha256):
     try:
         from forge_data.dataset import Dataset
     except ImportError as exc:
         raise LabError("install the sibling Forge package for dataset validation") from exc
     dataset = Dataset(Path(directory), manifest_sha256=manifest_sha256)
-    manifest = read_json(Path(directory) / "manifest.json")
-    return put_node(
-        lab,
+    manifest, _ = read_pinned_json(Path(directory) / "manifest.json", manifest_sha256)
+    return (
         "forge." + manifest_sha256[:24],
         "evidence",
         {
@@ -53,6 +93,10 @@ def import_forge(lab, directory, manifest_sha256):
             "reader": type(dataset).__name__,
         },
     )
+
+
+def import_forge(lab, directory, manifest_sha256):
+    return put_node(lab, *forge_node(directory, manifest_sha256))
 
 
 def woyengi_handoff(lab, destination):

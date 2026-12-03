@@ -5,8 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import venv
 import zipfile
 from pathlib import Path
@@ -86,12 +88,28 @@ if 'torch' in sys.modules:
     replay = json.loads(command([str(script), "verify", str(workspace)], cwd=outside, env=env))
     if first != replay or first["promotion"]["decision"] != "NOT_PROMOTED":
         raise RuntimeError("installed comparison/reverification differs")
+    # Both CLI processes have exited. Restore the complete, quiescent fixture
+    # into a new directory while the original workspace path is unavailable.
+    with tempfile.TemporaryDirectory(dir=outside) as temporary:
+        backup = Path(temporary) / "backup"
+        restored = Path(temporary) / "restored"
+        workspace.rename(backup)
+        try:
+            shutil.copytree(backup, restored)
+            recovered = json.loads(
+                command([str(script), "verify", str(restored)], cwd=outside, env=env)
+            )
+            if recovered != first:
+                raise RuntimeError("restored comparison differs from the original evidence")
+        finally:
+            backup.rename(workspace)
     result = {
         "python": sys.version.split()[0],
         "component_wheels": 4,
         "full_apache_license_texts": 4,
         "installed_outside_source_imports": True,
         "comparison_reverified": True,
+        "quiescent_copy_reverified_at_new_path": True,
         "results": {key: value["mean_reward"] for key, value in first["results"].items()},
         "source_kind": "CONSTRUCTED",
         "scientific_qualification": "NOT_QUALIFIED",
