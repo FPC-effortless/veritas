@@ -15,4 +15,10 @@ This directory lists already-public starting points. It is not a mirror of priva
 - [TAC-OSM project and research entry](https://github.com/FPC-effortless/TAC-OSM/blob/master/README.md)
 - [Woyengi platform entry](https://github.com/FPC-effortless/Woyengi/blob/main/README.md)
 
+## Applied research and device qualification
+
+- [COG sprite generation research ledger](https://github.com/FPC-effortless/cdl-attention-experiment/issues/158)
+- [Compact COG/TAC OCR comparison (draft)](https://github.com/FPC-effortless/TAC-OSM/pull/743)
+- [Woyengi Android physical-device qualification](https://github.com/FPC-effortless/Woyengi/issues/60)
+
 Start from the relevant repository, then follow its source-pinned result records. Preserve the distinction between completed experiments, proposed work, and restricted evidence. Private materials require access from the owner through a separate authorized workspace.
