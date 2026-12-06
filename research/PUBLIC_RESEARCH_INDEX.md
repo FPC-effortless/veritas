@@ -5,6 +5,7 @@ This is the public GitHub joint index for Woyengi architecture research. It link
 ## Start here
 
 - [Public architecture research bibliography](PUBLIC_ARCHITECTURE_BIBLIOGRAPHY.md): 287 public PR records across eight research repositories. The appendix records query coverage and where historical backfill is incomplete.
+- [Historical companion backfill](PUBLIC_HISTORICAL_RESEARCH_BACKFILL.md): 73 additional public PR pointers, primarily earlier TAC-OSM studies.
 - Open a study's linked report for data, comparator, checkpoints and replay instructions. A GitHub branch can hold valid evidence without being merged; a draft or running job is not a qualified result.
 
 ## Programme and coordination
@@ -57,7 +58,7 @@ This is the public GitHub joint index for Woyengi architecture research. It link
 
 ## Backfill and artifact custody
 
-- Recent controlled GPU tracks still needing individual public-evidence pointers include **COG-BIND-OPEN-001/002**, **COG-FIDELITY-001–003**, **COG-UNIT-001–004**, **COG-CARRY-001**, **COG-PREFILL-001/002**, **COG-MANIFOLD-001–003** and **COG-DEPTH-001/002**. This list records gaps in this index, not missing or failed runs. Resolve the original report and release scope before upgrading any row.
+- The [COG experiment register](COG_EXPERIMENT_REGISTER.md) now records 18 studies across open binding, fidelity, semantic grouping, unit routing, carried state and prefill, manifold training and depth. It preserves aggregate results and negative decisions; individual public replay packages remain unverified where noted.
 - Research discussed separately in the private joint index, including the **COG-NEURO-023/025** and early **Nexus INFO/RELIABILITY/DECAY/SCAFFOLD** work, was not fully reconciled in this GitHub pass. Historical companion PRs and private repositories are not exhaustive in the public bibliography.
 - Keep weights, per-example restricted outputs, protected splits, raw private documents and archive access links in their existing authorized private storage. Publish source pins, public reports and approved aggregate results only. For source-only, unverified, failed or superseded runs, say so explicitly.
 - For each completed run or repair, index its experiment ID, source commit, result status, corpus/split, comparator, key result with denominator, reproducibility location and what should be resumed or retired. Use an existing entry where possible; never turn an engineering check, proposal, or oracle control into scientific qualification.
