@@ -1,0 +1,844 @@
+{
+  "schema": "woyengi.research_navigation.v1",
+  "record_kind": "PUBLIC_NAVIGATION_SNAPSHOT",
+  "checked_at": "2026-12-06T08:21:05+01:00",
+  "scope": "All 18 canonical role definitions plus five selected current public PR source pointers. Not an exhaustive source or experiment inventory.",
+  "veritas_base_commit": "eec439492407b0aa26922c23b5ae40d95289f4eb",
+  "provenance": {
+    "canonical_program_id": "frontier-architecture-research",
+    "canonical_program_version": "2026-11-02",
+    "canonical_program_status": "COORDINATION_SPEC_ONLY_NO_AUTONOMOUS_WORKERS_STARTED",
+    "canonical_roster_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+    "canonical_roster_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+    "canonical_fields_copied_without_reinterpretation": true
+  },
+  "links": {
+    "lab_ledger": "https://github.com/FPC-effortless/veritas/issues/482",
+    "council_inbox": "https://github.com/FPC-effortless/veritas/issues/495",
+    "coordination_gate": "https://github.com/FPC-effortless/veritas/issues/493",
+    "migration_tracker": "https://github.com/FPC-effortless/veritas/issues/597",
+    "repository_instructions": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/AGENTS.md",
+    "current_roster": "https://github.com/FPC-effortless/veritas/blob/main/integrations/research_lab/examples/frontier_unified_program.json",
+    "pinned_roster": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+    "council_contract": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/COUNCIL.md",
+    "research_lab_runbook": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/README.md",
+    "experiment_adequacy": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/docs/ecosystem/research-adequacy.md",
+    "review_provenance": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/docs/automation/review-provenance.md"
+  },
+  "public_indexes": [
+    {
+      "id": "cog_results",
+      "title": "Existing COG results index",
+      "url": "https://github.com/FPC-effortless/cdl-attention-experiment/blob/research/nanocog-001/research/nanocog-001/RESULTS_INDEX.md",
+      "blob_sha": "dc25c4527be4613ff8170b7e3e46e2d3fc50e44c",
+      "checked_at": "2026-12-06T08:21:05+01:00",
+      "scope": "Existing public source and aggregate navigation; explicitly incomplete public reproduction."
+    },
+    {
+      "id": "cog_attn_handoff",
+      "title": "Existing COG-ATTN handoff",
+      "url": "https://github.com/FPC-effortless/cdl-attention-experiment/blob/research/nanocog-001/research/cog-attn-handoff/README.md",
+      "blob_sha": "afb80a2b22affc9ac82a8f29ea75b349b747dfbb",
+      "checked_at": "2026-12-06T08:21:05+01:00",
+      "scope": "Public handoff; read its stated partial-publication and archive limitations."
+    },
+    {
+      "id": "cog_attn_continuation",
+      "title": "Existing COG-ATTN continuation index",
+      "url": "https://github.com/FPC-effortless/cdl-attention-experiment/blob/research/nanocog-001/research/cog-attn-handoff/continuation/README.md",
+      "blob_sha": "9c4967c398fac355ca5a8547408baba0b313320c",
+      "checked_at": "2026-12-06T08:21:05+01:00",
+      "scope": "Existing continuation and evidence-branch navigation; referenced binary contents are not newly byte-verified by this navigation handoff."
+    }
+  ],
+  "source_records": [
+    {
+      "id": "repair009",
+      "title": "REPAIR-009: real-data matched CPU pretraining campaign",
+      "repository": "FPC-effortless/cdl-attention-experiment",
+      "pr_url": "https://github.com/FPC-effortless/cdl-attention-experiment/pull/99",
+      "branch": "research/cog-math-repair-009-cpu",
+      "head_commit": "99a97c1b2ff9c669f4e45356b02083d3bc29a621",
+      "commit_url": "https://github.com/FPC-effortless/cdl-attention-experiment/commit/99a97c1b2ff9c669f4e45356b02083d3bc29a621",
+      "source_tree_url": "https://github.com/FPC-effortless/cdl-attention-experiment/tree/99a97c1b2ff9c669f4e45356b02083d3bc29a621",
+      "pr_state_at_check": "open",
+      "draft_at_check": true,
+      "merged_at_check": false,
+      "pr_last_updated_at": "2026-11-27T20:26:36Z",
+      "checked_at": "2026-12-06T08:21:05+01:00",
+      "verification_scope": "PR metadata and exact head navigation. This handoff does not replay the experiment or establish independent scientific acceptance.",
+      "current_owner_and_run_status": "Read the current PR conversation and lab ledger; not inferred from a branch name or open PR."
+    },
+    {
+      "id": "tri002",
+      "title": "COG-TRI-002: 48-run matched Native/Unified/MHA search (stage 1 of 8)",
+      "repository": "FPC-effortless/cdl-attention-experiment",
+      "pr_url": "https://github.com/FPC-effortless/cdl-attention-experiment/pull/154",
+      "branch": "research/cog-tri-002-search",
+      "head_commit": "6059f3ab31e0391588e222f82fe6a5564e96edfc",
+      "commit_url": "https://github.com/FPC-effortless/cdl-attention-experiment/commit/6059f3ab31e0391588e222f82fe6a5564e96edfc",
+      "source_tree_url": "https://github.com/FPC-effortless/cdl-attention-experiment/tree/6059f3ab31e0391588e222f82fe6a5564e96edfc",
+      "pr_state_at_check": "open",
+      "draft_at_check": true,
+      "merged_at_check": false,
+      "pr_last_updated_at": "2026-12-01T02:59:00Z",
+      "checked_at": "2026-12-06T08:21:05+01:00",
+      "verification_scope": "PR metadata and exact head navigation. This handoff does not replay the experiment or establish independent scientific acceptance.",
+      "current_owner_and_run_status": "Read the current PR conversation and lab ledger; not inferred from a branch name or open PR."
+    },
+    {
+      "id": "efficiency001",
+      "title": "COG-EFFICIENCY-001: measured CPU prefill, decode and state trade-offs",
+      "repository": "FPC-effortless/cdl-attention-experiment",
+      "pr_url": "https://github.com/FPC-effortless/cdl-attention-experiment/pull/160",
+      "branch": "research/cog-efficiency-001",
+      "head_commit": "8ae1285541fbdfe58027883855599e3e59878ab9",
+      "commit_url": "https://github.com/FPC-effortless/cdl-attention-experiment/commit/8ae1285541fbdfe58027883855599e3e59878ab9",
+      "source_tree_url": "https://github.com/FPC-effortless/cdl-attention-experiment/tree/8ae1285541fbdfe58027883855599e3e59878ab9",
+      "pr_state_at_check": "open",
+      "draft_at_check": true,
+      "merged_at_check": false,
+      "pr_last_updated_at": "2026-12-01T13:08:24Z",
+      "checked_at": "2026-12-06T08:21:05+01:00",
+      "verification_scope": "PR metadata and exact head navigation. This handoff does not replay the experiment or establish independent scientific acceptance.",
+      "current_owner_and_run_status": "Read the current PR conversation and lab ledger; not inferred from a branch name or open PR."
+    },
+    {
+      "id": "ocr003",
+      "title": "Build compact COG/TAC OCR and verify inference and GPU interfaces",
+      "repository": "FPC-effortless/TAC-OSM",
+      "pr_url": "https://github.com/FPC-effortless/TAC-OSM/pull/743",
+      "branch": "codex/ocr-compact-continuation-20261202",
+      "head_commit": "cb8b2544cd61940b206527785edce729daf1ed54",
+      "commit_url": "https://github.com/FPC-effortless/TAC-OSM/commit/cb8b2544cd61940b206527785edce729daf1ed54",
+      "source_tree_url": "https://github.com/FPC-effortless/TAC-OSM/tree/cb8b2544cd61940b206527785edce729daf1ed54",
+      "pr_state_at_check": "open",
+      "draft_at_check": true,
+      "merged_at_check": false,
+      "pr_last_updated_at": "2026-12-04T21:45:50Z",
+      "checked_at": "2026-12-06T08:21:05+01:00",
+      "verification_scope": "PR metadata and exact head navigation. This handoff does not replay the experiment or establish independent scientific acceptance.",
+      "current_owner_and_run_status": "Read the current PR conversation and lab ledger; not inferred from a branch name or open PR."
+    },
+    {
+      "id": "tokenization",
+      "title": "SENSE-TOK-009: 4096-update CPU continuation with persistent BYTE routing collapse",
+      "repository": "FPC-effortless/TAC-OSM",
+      "pr_url": "https://github.com/FPC-effortless/TAC-OSM/pull/675",
+      "branch": "research/sense-tok-006-controlled-learning-preparation-2026-10-31",
+      "head_commit": "924b8fb8c1dc94acf483d424967b1a0844e51a80",
+      "commit_url": "https://github.com/FPC-effortless/TAC-OSM/commit/924b8fb8c1dc94acf483d424967b1a0844e51a80",
+      "source_tree_url": "https://github.com/FPC-effortless/TAC-OSM/tree/924b8fb8c1dc94acf483d424967b1a0844e51a80",
+      "pr_state_at_check": "open",
+      "draft_at_check": true,
+      "merged_at_check": false,
+      "pr_last_updated_at": "2026-10-31T05:18:11Z",
+      "checked_at": "2026-12-06T08:21:05+01:00",
+      "verification_scope": "PR metadata and exact head navigation. This handoff does not replay the experiment or establish independent scientific acceptance.",
+      "current_owner_and_run_status": "Read the current PR conversation and lab ledger; not inferred from a branch name or open PR."
+    }
+  ],
+  "roles": [
+    {
+      "id": "TAC_CORE",
+      "canonical_definition": {
+        "id": "TAC_CORE",
+        "category": "core",
+        "campaign": "B",
+        "hypothesis": "Train a width/depth-scalable persistent-state backbone, not assumed superior to attention.",
+        "primary_outcome": "Matched quality per training FLOP and decode throughput",
+        "comparators": [
+          "Transformer",
+          "Mamba-2",
+          "Gated DeltaNet-2",
+          "GRU"
+        ],
+        "source_evidence": "LANGCACHE104;LANGDEPTH106",
+        "next_falsifier": "Freeze a matched 1M/10M suite including long decoding, high-temperature text and carried-state knockout",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "PSN",
+      "canonical_definition": {
+        "id": "PSN",
+        "category": "candidate",
+        "campaign": "A",
+        "hypothesis": "Learn selective persistent writes, readout and verification.",
+        "primary_outcome": "Delayed keyed recall and correct write correction",
+        "comparators": [
+          "TAC_CORE",
+          "GRU",
+          "Gated DeltaNet-2"
+        ],
+        "source_evidence": "ARCHPAR002",
+        "next_falsifier": "Fix fresh append-adapter value retrieval on held-out histories before integration",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "PSN2",
+      "canonical_definition": {
+        "id": "PSN2",
+        "category": "candidate",
+        "campaign": "A",
+        "hypothesis": "Test whether node/pulse communication improves local/global computation.",
+        "primary_outcome": "Unseen operation composition at matched model size and cost",
+        "comparators": [
+          "Node-free decoder",
+          "Transformer",
+          "TAC_CORE"
+        ],
+        "source_evidence": "ARCHPAR001",
+        "next_falsifier": "Remove pulse path under frozen seeds and matched decoder",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "DPSL",
+      "canonical_definition": {
+        "id": "DPSL",
+        "category": "candidate",
+        "campaign": "A",
+        "hypothesis": "Learn graph-structured memory with correct deletion and supersession.",
+        "primary_outcome": "Multi-hop retrieval and mutable-history correctness",
+        "comparators": [
+          "Exact store diagnostic",
+          "Gated DeltaNet-2",
+          "TAC_CORE"
+        ],
+        "source_evidence": "ARCHPAR002",
+        "next_falsifier": "Compare graph association update versus explicit replacement after unrelated-key edits",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "BOUNDED_FIELD",
+      "canonical_definition": {
+        "id": "BOUNDED_FIELD",
+        "category": "candidate",
+        "campaign": "A",
+        "hypothesis": "Use stable recurrent field dynamics without losing address selectivity.",
+        "primary_outcome": "Gradient stability and old-key recall with long delays",
+        "comparators": [
+          "GRU",
+          "Mamba-2",
+          "TAC_CORE"
+        ],
+        "source_evidence": "ARCHPAR002",
+        "next_falsifier": "Factor relevance gating from query addressing and audit retrieval at fixed context",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "ATLAS_CASSA",
+      "canonical_definition": {
+        "id": "ATLAS_CASSA",
+        "category": "exploratory",
+        "campaign": "A",
+        "hypothesis": "Test whether non-Euclidean transport actually enables structural generalization.",
+        "primary_outcome": "OOD relational composition requiring geometry",
+        "comparators": [
+          "Euclidean same-parameter control",
+          "Transformer",
+          "TAC_CORE"
+        ],
+        "source_evidence": "ARCHPAR001",
+        "next_falsifier": "Specify a geometry-requiring task and ablate transport",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "USEF_X",
+      "canonical_definition": {
+        "id": "USEF_X",
+        "category": "candidate",
+        "campaign": "A",
+        "hypothesis": "Test specialized local populations and adaptive routing.",
+        "primary_outcome": "Held-out factor acquisition without forgetting",
+        "comparators": [
+          "MoE router",
+          "online count diagnostic",
+          "TAC_CORE"
+        ],
+        "source_evidence": "ARCHPAR001",
+        "next_falsifier": "Qualify fresh-factor learning before measuring retention",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "NSF_V8_NFD",
+      "canonical_definition": {
+        "id": "NSF_V8_NFD",
+        "category": "candidate",
+        "campaign": "A",
+        "hypothesis": "Test local plasticity and neural-field dynamics for online adaptation.",
+        "primary_outcome": "Retention/adaptation tradeoff across delays and seeds",
+        "comparators": [
+          "GRU",
+          "TAC_CORE",
+          "replay baseline"
+        ],
+        "source_evidence": "ARCHPAR002",
+        "next_falsifier": "Freeze compact features and test fresh seeds and longer delays",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "FLOCK_COLLECT",
+      "canonical_definition": {
+        "id": "FLOCK_COLLECT",
+        "category": "core",
+        "campaign": "F",
+        "hypothesis": "Develop learned address/value-separated corrective and collective memory.",
+        "primary_outcome": "Load×length retrieval;overwrites;query causality;GPU time",
+        "comparators": [
+          "Local attention",
+          "Gated DeltaNet-2",
+          "matrix linear attention",
+          "GRU"
+        ],
+        "source_evidence": "FLOCK004;COLLECT005",
+        "next_falsifier": "Hold load and sequence length independently; compare split-address and matrix state; stress multiple writes",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "SSA",
+      "canonical_definition": {
+        "id": "SSA",
+        "category": "candidate",
+        "campaign": "B",
+        "hypothesis": "Sparse structure selection, survival and lifecycle management.",
+        "primary_outcome": "Real accelerator throughput plus structured transfer",
+        "comparators": [
+          "Optimized sparse attention",
+          "dense routing",
+          "TAC_CORE"
+        ],
+        "source_evidence": "SSA001-SSA008",
+        "next_falsifier": "Profile gather/scatter and require an actual GPU win at comparable accuracy",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "PRS",
+      "canonical_definition": {
+        "id": "PRS",
+        "category": "candidate",
+        "campaign": "D",
+        "hypothesis": "Persist, update and reuse task-dependent routing under resource scarcity.",
+        "primary_outcome": "Future ablation and dynamic policy cost at fixed success",
+        "comparators": [
+          "Direct",
+          "learned repair",
+          "graph search"
+        ],
+        "source_evidence": "PRS",
+        "next_falsifier": "Test energy-calibrated stopping with wrong-future and stale-state interventions",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "SCM_SIE",
+      "canonical_definition": {
+        "id": "SCM_SIE",
+        "category": "core",
+        "campaign": "C",
+        "hypothesis": "Discover and reuse executable structures with verifiable repair.",
+        "primary_outcome": "Novel-operator transfer and held-out repair success",
+        "comparators": [
+          "Decoder-only",
+          "Transformer",
+          "program-search baseline"
+        ],
+        "source_evidence": "REAL004;REAL013-017;TAC-SIE-v3.2",
+        "next_falsifier": "Make full stateful repair surpass decoder-only with blind compositional tests",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "GEOMETRIC_KAKEYA",
+      "canonical_definition": {
+        "id": "GEOMETRIC_KAKEYA",
+        "category": "exploratory",
+        "campaign": "C",
+        "hypothesis": "Evaluate geometric representation and transformation inductive biases.",
+        "primary_outcome": "Geometric OOD prediction/transfer, not visual plausibility",
+        "comparators": [
+          "Euclidean latent",
+          "graph neural network",
+          "Transformer"
+        ],
+        "source_evidence": "KAK-001;GEOMETRY",
+        "next_falsifier": "Train geometry-pretext and matched text controls; isolate geometric mechanism",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "TOKENIZATION",
+      "canonical_definition": {
+        "id": "TOKENIZATION",
+        "category": "candidate",
+        "campaign": "C",
+        "hypothesis": "Evaluate geometric/reversible/latent/byte representation policies.",
+        "primary_outcome": "Bits per byte, accuracy and sequence efficiency",
+        "comparators": [
+          "BPE",
+          "byte tokenizer",
+          "unigram"
+        ],
+        "source_evidence": "SENSE-TOK-009",
+        "next_falsifier": "Address observed BYTE routing collapse using frozen compute and held-out text",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [
+        "tokenization"
+      ],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "LEARNING_OBJECTIVES",
+      "canonical_definition": {
+        "id": "LEARNING_OBJECTIVES",
+        "category": "candidate",
+        "campaign": "C",
+        "hypothesis": "Compare predictive, structured, executable and verifier-conditioned training.",
+        "primary_outcome": "OOD structure transfer per token/FLOP",
+        "comparators": [
+          "Next-token",
+          "contrastive",
+          "masked-prediction"
+        ],
+        "source_evidence": "GEOMETRIC;SCM_SIE",
+        "next_falsifier": "Train exact same backbone and data with controlled objectives",
+        "dependencies": [
+          "SCM_SIE"
+        ],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "GPU_KERNELS",
+      "canonical_definition": {
+        "id": "GPU_KERNELS",
+        "category": "enabler",
+        "campaign": "B",
+        "hypothesis": "Implement correct parallel scans and high-throughput state updates.",
+        "primary_outcome": "Training/decode tokens/s;peak bytes;end-to-end GPU cost",
+        "comparators": [
+          "FlashAttention",
+          "optimized Mamba-2",
+          "Gated DeltaNet-2"
+        ],
+        "source_evidence": "LANGCACHE104",
+        "next_falsifier": "Reconcile sequential/parallel gradients and benchmark T4 with actual events",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "MEMORY_GOVERNANCE",
+      "canonical_definition": {
+        "id": "MEMORY_GOVERNANCE",
+        "category": "enabler",
+        "campaign": "D",
+        "hypothesis": "Study reliable temporal reconstruction, retraction, provenance and ownership.",
+        "primary_outcome": "Correct temporal truth/retraction with zero unauthorized disclosure",
+        "comparators": [
+          "Mem0",
+          "Letta",
+          "event-store baseline"
+        ],
+        "source_evidence": "Woyengi Memory;PLM",
+        "next_falsifier": "Build timeline/edit benchmark independent of language model implementation",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    },
+    {
+      "id": "TAC_OCR",
+      "canonical_definition": {
+        "id": "TAC_OCR",
+        "category": "application",
+        "campaign": "C",
+        "hypothesis": "Use the architecture in long-document visual transcription as a transfer stress test.",
+        "primary_outcome": "Character/word error and page throughput on authentic held-out scans",
+        "comparators": [
+          "PaddleOCR",
+          "dots.ocr",
+          "olmOCR"
+        ],
+        "source_evidence": "TAC-OCR-001/002/003",
+        "next_falsifier": "Establish real image-grounding and leak-free multilingual test set before scaling",
+        "dependencies": [],
+        "state": "NOT_STARTED_IN_THIS_PROGRAM",
+        "promotion": "G0->G1->G2->G3->G4"
+      },
+      "definition_source_url": "https://github.com/FPC-effortless/veritas/blob/eec439492407b0aa26922c23b5ae40d95289f4eb/integrations/research_lab/examples/frontier_unified_program.json",
+      "definition_blob_sha": "a2ff41b66379501876a66693c14aeaee2255ee39",
+      "current_assignment": {
+        "status": "NOT_RECONCILED_BY_THIS_NAVIGATION_HANDOFF",
+        "work_item_id": null,
+        "assigned_owner": null,
+        "run_id": null,
+        "lease": null,
+        "queue_url": "https://github.com/FPC-effortless/veritas/issues/482",
+        "inbox_url": "https://github.com/FPC-effortless/veritas/issues/495"
+      },
+      "verified_role_specific_source_record_ids": [
+        "ocr003"
+      ],
+      "source_mapping_note": "An empty role-specific list means this catalog does not assert an exact role-to-code mapping. It does not mean the department has no source or research."
+    }
+  ],
+  "migration_snapshot": {
+    "reported_at": "2026-12-06T08:21:05+01:00",
+    "scope": "The user-supplied historical archive inventory for this handoff only. Not the entire lab archive population.",
+    "supplied_archive_count": 152,
+    "locally_recovered_and_integrity_audited_count": 137,
+    "source_content_missing_count": 15,
+    "local_audit_scope": "Archive SHA-256, ZIP CRC, complete member inventories and member hashes; engineering custody checks, not scientific replay.",
+    "newly_migrated_archive_bytes_to_github": false,
+    "verified_private_github_destination": false,
+    "administrative_closure": "BLOCKED",
+    "blockers": [
+      "Verified authorized private GitHub evidence destination unavailable in the current session.",
+      "Source content for 15 supplied archive references was not retrieved."
+    ],
+    "public_disclosure": "Aggregate operational status only. No private artifact identifiers, filenames, datasets, checkpoints or confidential source are included."
+  },
+  "authority": {
+    "necessary_kaggle_or_molabs_gpu_research": "USER_AUTHORIZED",
+    "automatic_dispatch": false,
+    "scientific_admission": "UNCHANGED",
+    "protected_evaluation": "UNCHANGED",
+    "coordination_scaling": "NOT_MEASURED_NO_EXPANSION",
+    "public_disclosure_hold": "IN_FORCE",
+    "schedule_changes": false
+  },
+  "experiment_record_template": {
+    "is_template": true,
+    "record_id": null,
+    "experiment_id": null,
+    "revision_of_record_id": null,
+    "department_roles": [],
+    "owner_principal": null,
+    "independent_reviewer_principal": null,
+    "objective": null,
+    "hypothesis": null,
+    "falsifier": null,
+    "baseline": null,
+    "acceptance_criteria": null,
+    "source": {
+      "repository": null,
+      "commit": null,
+      "pr_url": null
+    },
+    "data": {
+      "dataset_revision": null,
+      "rights_record": null,
+      "split_manifest_sha256": null,
+      "allowed_evaluation_scope": null
+    },
+    "regime": {
+      "model_parameters": null,
+      "tokens_or_bytes_per_arm": null,
+      "optimizer_updates_per_arm": null,
+      "seeds": [],
+      "matched_resource_rule": null
+    },
+    "execution": {
+      "state": "UNFILLED_TEMPLATE",
+      "provider": null,
+      "run_id": null,
+      "attempt_id": null,
+      "lease_owner": null,
+      "budget": null,
+      "started_at": null,
+      "terminal_at": null
+    },
+    "reproduction": {
+      "environment_lock": null,
+      "configuration": null,
+      "replay_commands": [],
+      "failed_attempt_references": [],
+      "output_manifest": null,
+      "checkpoint_receipts": []
+    },
+    "result": {
+      "claim": null,
+      "limitations": null,
+      "fit_category": null,
+      "new_admissible_terminal_fits": null,
+      "observed_cost": null
+    },
+    "custody": {
+      "destination": null,
+      "access_verified_at": null,
+      "export_id": null,
+      "archive_sha256": null,
+      "size_bytes": null,
+      "remote_revision": null,
+      "fresh_readback_receipt": null
+    },
+    "acceptance": {
+      "independent_submission": null,
+      "exact_evidence_review": null,
+      "scientific_status": "NOT_ASSERTED",
+      "publication_rights": "NOT_ASSERTED"
+    },
+    "next_step": null,
+    "next_owner": null
+  }
+}
