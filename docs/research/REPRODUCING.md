@@ -58,7 +58,7 @@ Use the proper authorized source/destination. Retain the original export identit
 
 An upload receipt, link that opens, Git tree, archival digest or green CI result alone does not close custody or prove scientific acceptance. Avoid executing archived scripts or deserializing model objects merely to verify their byte identity. Protected rows and hidden labels remain within their authorized boundary.
 
-The current handoff reports 137 locally recovered and integrity-audited archives out of 152 supplied references, with 15 source-content gaps. It has not migrated those recovered archive bytes to GitHub. It does not claim that the whole lab archive population is complete or that all linked historical public evidence has been freshly verified.
+This handoff reports **137 recovered original archives in verified owner-only private GitHub custody out of 152 supplied references**, with **15 original-content gaps**. The [public custody closeout](https://github.com/FPC-effortless/veritas/issues/597#issuecomment-7454610617) records fresh retrieval and integrity verification for that recovered collection. The whole lab archive population remains incomplete, other owners' custody obligations remain open, and this status does not claim that all linked historical public evidence has been freshly verified.
 
 ## 5. Record the replay or repair append-only
 

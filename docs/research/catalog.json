@@ -743,20 +743,28 @@
     }
   ],
   "migration_snapshot": {
-    "reported_at": "2026-12-06T08:21:05+01:00",
+    "reported_at": "2026-12-06T09:45:46+01:00",
     "scope": "The user-supplied historical archive inventory for this handoff only. Not the entire lab archive population.",
     "supplied_archive_count": 152,
     "locally_recovered_and_integrity_audited_count": 137,
     "source_content_missing_count": 15,
     "local_audit_scope": "Archive SHA-256, ZIP CRC, complete member inventories and member hashes; engineering custody checks, not scientific replay.",
-    "newly_migrated_archive_bytes_to_github": false,
-    "verified_private_github_destination": false,
-    "administrative_closure": "BLOCKED",
+    "newly_migrated_archive_bytes_to_github": true,
+    "verified_private_github_destination": true,
+    "administrative_closure": "RECOVERED_COLLECTION_CUSTODY_VERIFIED",
     "blockers": [
-      "Verified authorized private GitHub evidence destination unavailable in the current session.",
       "Source content for 15 supplied archive references was not retrieved."
     ],
-    "public_disclosure": "Aggregate operational status only. No private artifact identifiers, filenames, datasets, checkpoints or confidential source are included."
+    "public_disclosure": "Aggregate operational status only. No private artifact identifiers, filenames, datasets, checkpoints or confidential source are included.",
+    "verified_private_github_original_count": 137,
+    "lab_wide_administrative_closure": "OPEN",
+    "other_owners_custody_obligations": "UNCHANGED",
+    "verification_scope": "Fresh retrieval and integrity verification recorded for the recovered collection; not scientific acceptance or whole-lab closure.",
+    "public_status_references": {
+      "custody": "https://github.com/FPC-effortless/veritas/issues/597#issuecomment-7454610617",
+      "lab": "https://github.com/FPC-effortless/veritas/issues/482#issuecomment-7454612638",
+      "council": "https://github.com/FPC-effortless/veritas/issues/495#issuecomment-7454615268"
+    }
   },
   "authority": {
     "necessary_kaggle_or_molabs_gpu_research": "USER_AUTHORIZED",

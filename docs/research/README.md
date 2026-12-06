@@ -2,7 +2,7 @@
 
 This is the GitHub entry point for reading, locating and continuing the department research. It links the canonical programme, operating queues, selected exact source revisions and existing public evidence indexes. It does not require another Gmail account or a ChatGPT conversation to navigate these public records.
 
-**Snapshot: 6 December 2026, 08:21 Africa/Lagos.** The catalogue covers all 18 canonical department definitions and five selected public source PRs. It is not a claim that every historical experiment, checkpoint or archive is publicly reproducible.
+**Definition/source snapshot: 6 December 2026, 08:21 Africa/Lagos.** The catalogue covers all 18 canonical department definitions and five selected public source PRs. It is not a claim that every historical experiment, checkpoint or archive is publicly reproducible.
 
 ## What is available
 
@@ -10,9 +10,9 @@ This is the GitHub entry point for reading, locating and continuing the departme
 - [Reproduction and continuation guide](REPRODUCING.md): how to obtain pinned source, establish missing inputs, check ownership and record a replay.
 - [Migration tracker](https://github.com/FPC-effortless/veritas/issues/597): current GitHub custody and accessibility work.
 
-The current recovery inventory contains **152 supplied archive references**. The coordinator recovered and integrity-audited **137 archives**; **15 references still lack retrieved source content**. Those checks cover archive and member integrity. They do not establish a scientific result. **The recovered archive bytes have not been migrated to GitHub in this handoff.** An authorized private GitHub evidence destination remains unverified. Existing public evidence linked below has its own availability and limitations.
+The supplied recovery inventory contains **152 archive references**. **137 original archives are now in verified owner-only private GitHub custody; 15 original-content gaps remain.** Fresh retrieval and integrity verification are recorded in the [public custody closeout](https://github.com/FPC-effortless/veritas/issues/597#issuecomment-7454610617), with [lab reconciliation](https://github.com/FPC-effortless/veritas/issues/482#issuecomment-7454612638) and [council handoff](https://github.com/FPC-effortless/veritas/issues/495#issuecomment-7454615268). This confirms custody of the recovered collection, not a scientific result. Existing public evidence linked below retains its own availability and limitations.
 
-This status applies to the supplied inventory, not the lab's complete history. Public navigation and historical artifact custody are separate completion items.
+This status applies to the supplied inventory, not the lab's complete history. Other owners' custody obligations and lab-wide administrative closure remain open. The disclosure hold, existing ownership, independent review and evaluation gates are unchanged.
 
 ## Read these records before continuing work
 
