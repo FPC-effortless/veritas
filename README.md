@@ -30,6 +30,9 @@ Public software remains Apache-2.0; private benchmarks and customer assets retai
 their separate terms. See [contributing](CONTRIBUTING.md), [governance](GOVERNANCE.md)
 and [security reporting](SECURITY.md).
 
+For public research records across Woyengi projects, start with the
+[Woyengi research index](research/PUBLIC_RESEARCH_INDEX.md).
+
 ## Current release — 0.11.0
 
 The canonical software release is **Veritas 0.11.0** / tag **`v0.11.0`**. Buyer-facing release artifacts pin the Python distribution hashes, container digest, SRE qualification identities, portable manifest identity, HUD package identity, Prime package identity, SBOM, and provenance record. The release process is defined in [`.github/workflows/release.yml`](.github/workflows/release.yml).
