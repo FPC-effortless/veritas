@@ -76,6 +76,19 @@ Preference pairs represent verifier-backed chosen/rejected trajectories. Demonst
 ### TrainingRecipe and TrainingBundle
 The training product boundary is learner-agnostic. Recipes specify SFT, preference, RL or VOPSD use, verifier thresholds, train splits and held-out splits. Bundle compilation preserves source-trace provenance and excludes held-out/OOD/adversarial trajectories from training examples.
 
+The generic compiler rejects recipes that widen the TRAIN-only split boundary,
+disable mandatory hard-invariant checks, or specify a nonfinite/negative minimum
+verifier score. SFT and the chosen side of preference pairs require verified
+terminal success. Preference negative examples may represent failure; RL and
+VOPSD retain explicit terminal-success opt-outs for reward-bearing trajectories,
+but hard invariants remain mandatory. The generic threshold remains configurable.
+These checks apply at compilation, including empty input and post-construction
+recipe mutation. The generic compiler consumes supplied assessments and retains
+annotations; it does not independently attest those assessments or provide a
+public-safe trace projection. Use the strict verified-learning bridge for its
+separate authorized verification, frozen-panel exclusion and allowlisted
+trainer-byte export guarantees.
+
 ### CounterfactualBranch
 A replay branch points to a state snapshot plus an alternate action. Runtime-specific replay adapters can execute the branch without changing the branch protocol.
 
