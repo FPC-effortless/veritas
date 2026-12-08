@@ -102,6 +102,10 @@ def _provider_usage(
     total = _nonnegative_count(usage.get("total_tokens"))
     if "total_tokens" not in usage and input_count is not None and output_count is not None:
         total = input_count + output_count
+    # Compatible providers may include extra categories (e.g. reasoning) in the total.
+    # Reject only a total below the known components, without rewriting legacy numbers
+    # or discarding the model response: the frozen v1 harness still uses those numbers.
+    total_available = total is not None and total >= (input_count or 0) + (output_count or 0)
     input_rate = _nonnegative_rate(model_config.get("input_cost_per_million"))
     output_rate = _nonnegative_rate(model_config.get("output_cost_per_million"))
     estimate = None
@@ -122,7 +126,7 @@ def _provider_usage(
         output_tokens=output_count if output_count is not None else 0,
         total_tokens=total if total is not None else 0,
         cost=estimate if estimate is not None else 0.0,
-        total_tokens_available=total is not None,
+        total_tokens_available=total_available,
         cost_basis="configured_token_rates" if estimate is not None else "unknown",
     )
 
