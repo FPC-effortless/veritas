@@ -3,7 +3,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Callable, Protocol, runtime_checkable
+from typing import Any, Callable, Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -18,7 +18,10 @@ class ProviderUsage(BaseModel):
     input_tokens: int = Field(default=0, ge=0)
     output_tokens: int = Field(default=0, ge=0)
     total_tokens: int = Field(default=0, ge=0)
-    cost: float = Field(default=0.0, ge=0.0)
+    cost: float = Field(default=0.0, ge=0.0, allow_inf_nan=False)
+    # Legacy numeric fields remain compatible; availability is never inferred from zero.
+    total_tokens_available: bool = Field(default=False, strict=True)
+    cost_basis: Literal["unknown", "configured_token_rates", "adapter_reported"] = "unknown"
 
 
 class ModelRequest(BaseModel):
@@ -60,6 +63,13 @@ class ProviderSessionSummary(BaseModel):
     cost: float = Field(ge=0.0)
     latency_s: float = Field(ge=0.0)
     call_records: list[ProviderCallRecord] = Field(default_factory=list)
+    # Absent on historical receipts: do not infer completeness retrospectively.
+    attempts: int | None = Field(default=None, ge=0)
+    failed_calls: int | None = Field(default=None, ge=0)
+    token_metered_calls: int | None = Field(default=None, ge=0)
+    cost_metered_calls: int | None = Field(default=None, ge=0)
+    complete_total_tokens: int | None = Field(default=None, ge=0)
+    complete_cost: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 @runtime_checkable
@@ -123,6 +133,7 @@ class ProviderSession:
         self.cell = cell
         self.adapter = adapter
         self._records: list[ProviderCallRecord] = []
+        self._attempts = 0
 
     def generate(
         self,
@@ -130,7 +141,7 @@ class ProviderSession:
         *,
         parameters: dict[str, Any] | None = None,
     ) -> ModelResponse:
-        call_index = len(self._records)
+        call_index = self._attempts
         request_id = f"REQ-{stable_hash([self.cell.cell_id, call_index])[:20].upper()}"
         request = ModelRequest(
             request_id=request_id,
@@ -140,6 +151,7 @@ class ProviderSession:
             payload=payload,
             parameters=parameters or {},
         )
+        self._attempts += 1
         response = self.adapter.invoke(request)
         if response.request_id != request_id:
             raise ValueError("provider response request_id does not match session request")
@@ -155,6 +167,9 @@ class ProviderSession:
 
     def summary(self) -> ProviderSessionSummary:
         records = list(self._records)
+        token_metered = sum(item.usage.total_tokens_available for item in records)
+        cost_metered = sum(item.usage.cost_basis != "unknown" for item in records)
+        cost_bases = {item.usage.cost_basis for item in records}
         return ProviderSessionSummary(
             provider_id=self.adapter.provider_id,
             model_id=self.cell.model.model_id,
@@ -166,6 +181,18 @@ class ProviderSession:
             cost=sum(item.usage.cost for item in records),
             latency_s=sum(item.latency_s for item in records),
             call_records=records,
+            attempts=self._attempts,
+            failed_calls=self._attempts - len(records),
+            token_metered_calls=token_metered,
+            cost_metered_calls=cost_metered,
+            complete_total_tokens=(
+                sum(item.usage.total_tokens for item in records)
+                if token_metered == self._attempts else None
+            ),
+            complete_cost=(
+                sum(item.usage.cost for item in records)
+                if cost_metered == self._attempts and len(cost_bases) <= 1 else None
+            ),
         )
 
 
