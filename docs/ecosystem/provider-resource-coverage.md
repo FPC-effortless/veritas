@@ -38,6 +38,23 @@ Custom adapters can set `ProviderUsage.total_tokens_available=True` and
 measurements. The declared basis is not an independent attestation of cost or
 currency. Subprocess adapters without usage telemetry remain unmetered.
 
+## Live pricing and observed budget report
+
+The live Python configuration and CLI now leave input/output rates absent by
+default. Explicit zero rates remain valid. This changes the model-config
+identity for new live runs with omitted rates compared with old zero defaults;
+historical runs are not rewritten or silently merged into the new cohort.
+
+Each newly completed execution also records
+`metadata.provider_budget_report`. Requested token and cost limits are reported
+as `within_reported_limit`, `exceeded`, or `unknown` when measurements are
+incomplete. Unrequested limits are `not_requested`. Equality is within the
+reported limit. The cost report retains the observed cost bases and does not
+certify currency, billing, or hard enforcement. The report covers only the
+current provider session, not retries across scheduler jobs, tool costs or
+the entire research campaign. A within-limit report is not a qualification
+or success verdict.
+
 ## Evidence and compatibility boundary
 
 This is per-session descriptive accounting. It does not aggregate retries of
