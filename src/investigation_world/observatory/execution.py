@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -9,7 +10,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from investigation_world.foundry.models import RolloutTrace, stable_hash
 from investigation_world.observatory.analysis import capability_run_from_trace
-from investigation_world.observatory.models import CapabilityRun, LongitudinalCell, ModelSpec
+from investigation_world.observatory.models import (
+    CapabilityRun,
+    ExecutionSpec,
+    LongitudinalCell,
+    ModelSpec,
+)
 from investigation_world.observatory.store import ObservatoryStore
 
 
@@ -70,6 +76,33 @@ class ProviderSessionSummary(BaseModel):
     cost_metered_calls: int | None = Field(default=None, ge=0)
     complete_total_tokens: int | None = Field(default=None, ge=0)
     complete_cost: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+
+def provider_budget_report(
+    execution: ExecutionSpec, summary: ProviderSessionSummary
+) -> dict[str, Any]:
+    """Describe observed provider limits; never attest hard enforcement or billing."""
+    def compare(
+        limit: int | float | None, amount: int | float | None
+    ) -> dict[str, Any]:
+        if limit is None:
+            status = "not_requested"
+        elif not math.isfinite(limit) or limit < 0:
+            status = "unknown"
+        elif amount is None or not math.isfinite(amount) or amount < 0:
+            status = "unknown"
+        else:
+            status = "exceeded" if amount > limit else "within_reported_limit"
+        return {"limit": limit, "complete_amount": amount, "status": status}
+
+    return {
+        "schema_version": "veritas.provider-budget-report.v1",
+        "scope": "provider_session_only",
+        "hard_enforcement": False,
+        "token_budget": compare(execution.token_budget, summary.complete_total_tokens),
+        "cost_budget": compare(execution.cost_budget, summary.complete_cost),
+        "cost_bases": sorted({record.usage.cost_basis for record in summary.call_records}),
+    }
 
 
 @runtime_checkable
@@ -336,7 +369,9 @@ class ObservatoryExecutionEngine:
             raise TypeError("harness must return RolloutTrace or HarnessRunResult")
 
         metadata = dict(harness_result.metadata)
-        metadata["provider_session"] = provider_session.summary().model_dump(mode="json")
+        summary = provider_session.summary()
+        metadata["provider_session"] = summary.model_dump(mode="json")
+        metadata["provider_budget_report"] = provider_budget_report(cell.execution, summary)
         metadata["executor"] = {
             "harness_id": harness.harness_id,
             "harness_version": harness.version,
