@@ -154,7 +154,9 @@ def run_companyworld(
     local_command: str | None = typer.Option(None, "--local-command"),
     local_json_stdin: bool = typer.Option(False, "--local-json-stdin"),
     input_cost_per_million: float | None = typer.Option(None, "--input-cost-per-million", min=0.0),
-    output_cost_per_million: float | None = typer.Option(None, "--output-cost-per-million", min=0.0),
+    output_cost_per_million: float | None = typer.Option(
+        None, "--output-cost-per-million", min=0.0
+    ),
     provider_parameters_json: str = typer.Option("{}", "--provider-parameters-json"),
 ):
     """Run one CompanyWorld observation cycle against a hosted or local model."""
@@ -220,7 +222,9 @@ def run_companyworld_on_cadence(
     local_command: str | None = typer.Option(None, "--local-command"),
     local_json_stdin: bool = typer.Option(False, "--local-json-stdin"),
     input_cost_per_million: float | None = typer.Option(None, "--input-cost-per-million", min=0.0),
-    output_cost_per_million: float | None = typer.Option(None, "--output-cost-per-million", min=0.0),
+    output_cost_per_million: float | None = typer.Option(
+        None, "--output-cost-per-million", min=0.0
+    ),
     provider_parameters_json: str = typer.Option("{}", "--provider-parameters-json"),
 ):
     """Run an anchor observation only when its persisted cadence is due."""
