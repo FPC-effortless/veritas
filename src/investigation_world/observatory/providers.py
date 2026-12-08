@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import subprocess
 import time
@@ -73,10 +74,57 @@ def _json_post(
     return decoded, latency
 
 
-def _estimated_cost(model_config: dict[str, Any], input_tokens: int, output_tokens: int) -> float:
-    input_rate = float(model_config.get("input_cost_per_million", 0.0) or 0.0)
-    output_rate = float(model_config.get("output_cost_per_million", 0.0) or 0.0)
-    return (input_tokens * input_rate + output_tokens * output_rate) / 1_000_000.0
+def _nonnegative_count(value: Any) -> int | None:
+    return value if type(value) is int and value >= 0 else None
+
+
+def _nonnegative_rate(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        rate = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return rate if math.isfinite(rate) and rate >= 0 else None
+
+
+def _provider_usage(
+    response: dict[str, Any], model_config: dict[str, Any], *, chat: bool
+) -> ProviderUsage:
+    raw = response.get("usage")
+    usage = raw if isinstance(raw, dict) else {}
+    input_key = "prompt_tokens" if chat and "prompt_tokens" in usage else "input_tokens"
+    output_key = (
+        "completion_tokens" if chat and "completion_tokens" in usage else "output_tokens"
+    )
+    input_count = _nonnegative_count(usage.get(input_key))
+    output_count = _nonnegative_count(usage.get(output_key))
+    total = _nonnegative_count(usage.get("total_tokens"))
+    if "total_tokens" not in usage and input_count is not None and output_count is not None:
+        total = input_count + output_count
+    input_rate = _nonnegative_rate(model_config.get("input_cost_per_million"))
+    output_rate = _nonnegative_rate(model_config.get("output_cost_per_million"))
+    estimate = None
+    if (
+        input_count is not None
+        and output_count is not None
+        and input_rate is not None
+        and output_rate is not None
+    ):
+        try:
+            candidate = (input_count * input_rate + output_count * output_rate) / 1_000_000
+        except OverflowError:
+            candidate = math.inf
+        if math.isfinite(candidate):
+            estimate = candidate
+    return ProviderUsage(
+        input_tokens=input_count if input_count is not None else 0,
+        output_tokens=output_count if output_count is not None else 0,
+        total_tokens=total if total is not None else 0,
+        cost=estimate if estimate is not None else 0.0,
+        total_tokens_available=total is not None,
+        cost_basis="configured_token_rates" if estimate is not None else "unknown",
+    )
 
 
 def _openai_output_text(payload: dict[str, Any]) -> str:
@@ -150,20 +198,11 @@ class OpenAIResponsesProvider(ModelProviderAdapter):
             headers={"Authorization": f"Bearer {api_key}"},
             timeout_s=self.timeout_s,
         )
-        usage = response.get("usage") or {}
-        input_tokens = int(usage.get("input_tokens", 0) or 0)
-        output_tokens = int(usage.get("output_tokens", 0) or 0)
-        total_tokens = int(usage.get("total_tokens", input_tokens + output_tokens) or 0)
         return ModelResponse(
             request_id=request.request_id,
             output=_openai_output_text(response),
             latency_s=latency,
-            usage=ProviderUsage(
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
-                total_tokens=total_tokens,
-                cost=_estimated_cost(request.model.config, input_tokens, output_tokens),
-            ),
+            usage=_provider_usage(response, request.model.config, chat=False),
             metadata={
                 "response_id": response.get("id"),
                 "status": response.get("status"),
@@ -219,22 +258,11 @@ class OpenAICompatibleChatProvider(ModelProviderAdapter):
             headers=headers,
             timeout_s=self.timeout_s,
         )
-        usage = response.get("usage") or {}
-        input_tokens = int(usage.get("prompt_tokens", usage.get("input_tokens", 0)) or 0)
-        output_tokens = int(
-            usage.get("completion_tokens", usage.get("output_tokens", 0)) or 0
-        )
-        total_tokens = int(usage.get("total_tokens", input_tokens + output_tokens) or 0)
         return ModelResponse(
             request_id=request.request_id,
             output=_chat_output_text(response),
             latency_s=latency,
-            usage=ProviderUsage(
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
-                total_tokens=total_tokens,
-                cost=_estimated_cost(request.model.config, input_tokens, output_tokens),
-            ),
+            usage=_provider_usage(response, request.model.config, chat=True),
             metadata={
                 "response_id": response.get("id"),
                 "provider_model": response.get("model"),
