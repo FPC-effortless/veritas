@@ -111,7 +111,10 @@ def _required_use(trainer: TrainerKind) -> TrainingUse:
 
 def _eligible(trajectory: VerifiedTrajectory, recipe: TrainingRecipe) -> tuple[bool, str | None]:
     assessment = trajectory.assessment
-    if not math.isfinite(assessment.verifier_score) or assessment.verifier_score < recipe.minimum_verifier_score:
+    if (
+        not math.isfinite(assessment.verifier_score)
+        or assessment.verifier_score < recipe.minimum_verifier_score
+    ):
         return False, "verifier_score"
     if recipe.require_invariant_pass and not assessment.invariant_pass:
         return False, "invariant"
@@ -181,8 +184,14 @@ def compile_training_bundle(
         or len(recipe.heldout_splits) != 3
     ):
         raise ValueError("training recipe must preserve TRAIN-only split isolation")
-    if not math.isfinite(recipe.minimum_verifier_score):
-        raise ValueError("minimum verifier score must be finite")
+    if recipe.require_invariant_pass is not True:
+        raise ValueError("hard invariant success is mandatory for training admission")
+    if recipe.trainer in {TrainerKind.SFT, TrainerKind.PREFERENCE} and (
+        recipe.require_verified_terminal_success is not True
+    ):
+        raise ValueError("verified terminal success is mandatory for positive examples")
+    if not math.isfinite(recipe.minimum_verifier_score) or recipe.minimum_verifier_score < 0:
+        raise ValueError("minimum verifier score must be finite and nonnegative")
     identities: set[str] = set()
     for trajectory in trajectories:
         if trajectory.trajectory_id in identities:
