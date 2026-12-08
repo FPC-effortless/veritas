@@ -86,8 +86,8 @@ class CompanyWorldLiveRunConfig(BaseModel):
     tool_call_budget: int | None = Field(default=None, ge=1)
     provider_cost_budget: float | None = Field(default=None, ge=0.0)
     world_cost_budget: int | None = Field(default=None, ge=1)
-    input_cost_per_million: float = Field(default=0.0, ge=0.0)
-    output_cost_per_million: float = Field(default=0.0, ge=0.0)
+    input_cost_per_million: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
+    output_cost_per_million: float | None = Field(default=None, ge=0.0, allow_inf_nan=False)
     provider_parameters: dict[str, Any] = Field(default_factory=dict)
 
 
