@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from enum import StrEnum
 from typing import Any, Protocol
 
@@ -110,7 +111,7 @@ def _required_use(trainer: TrainerKind) -> TrainingUse:
 
 def _eligible(trajectory: VerifiedTrajectory, recipe: TrainingRecipe) -> tuple[bool, str | None]:
     assessment = trajectory.assessment
-    if assessment.verifier_score < recipe.minimum_verifier_score:
+    if not math.isfinite(assessment.verifier_score) or assessment.verifier_score < recipe.minimum_verifier_score:
         return False, "verifier_score"
     if recipe.require_invariant_pass and not assessment.invariant_pass:
         return False, "invariant"
@@ -134,7 +135,15 @@ def _preference_example(
         return None
     if chosen.split not in recipe.train_splits or rejected.split not in recipe.train_splits:
         return None
-    if TrainingUse.PREFERENCE not in chosen.training_uses:
+    if chosen.task_id != rejected.task_id or pair.task_id != chosen.task_id:
+        raise ValueError("preference pair task identity mismatch")
+    if chosen.source_trace_id == rejected.source_trace_id:
+        raise ValueError("preference pair must reference distinct traces")
+    margin = chosen.assessment.verifier_score - rejected.assessment.verifier_score
+    if not math.isfinite(margin) or margin <= 0 or pair.score_margin != margin:
+        raise ValueError("preference pair score margin mismatch")
+    eligible, _ = _eligible(chosen, recipe)
+    if not eligible or TrainingUse.PREFERENCE not in rejected.training_uses:
         return None
     payload = {
         "pair_id": pair.pair_id,
@@ -164,6 +173,28 @@ def compile_training_bundle(
 ) -> TrainingBundle:
     if recipe.capability_contract_id != capability_contract.capability_id:
         raise ValueError("recipe capability_contract_id does not match capability contract")
+
+    # The recipe is caller-controlled (and may have been mutated after validation).
+    # Enforce the permanent split boundary at the point of compilation.
+    if recipe.train_splits != [DistributionSplit.TRAIN] or (
+        set(recipe.heldout_splits) != set(DistributionSplit) - {DistributionSplit.TRAIN}
+        or len(recipe.heldout_splits) != 3
+    ):
+        raise ValueError("training recipe must preserve TRAIN-only split isolation")
+    if not math.isfinite(recipe.minimum_verifier_score):
+        raise ValueError("minimum verifier score must be finite")
+    identities: set[str] = set()
+    for trajectory in trajectories:
+        if trajectory.trajectory_id in identities:
+            raise ValueError("duplicate trajectory identity")
+        identities.add(trajectory.trajectory_id)
+        trace = trajectory.trace
+        if (
+            trajectory.source_trace_id != trace.trace_id
+            or trajectory.task_id != trace.task_id
+            or trajectory.split != trace.split
+        ):
+            raise ValueError("trajectory identity does not match source trace")
 
     train_examples: list[TrainingExample] = []
     preference_examples: list[PreferenceTrainingExample] = []
