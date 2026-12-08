@@ -186,3 +186,65 @@ def test_explicit_zero_cost_rates_are_valid():
     )
     assert usage.cost == 0
     assert usage.cost_basis == "configured_token_rates"
+
+
+@pytest.mark.parametrize(
+    "tokens,cost,token_status,cost_status",
+    [
+        (10, 0.01, "within_reported_limit", "within_reported_limit"),
+        (11, 0.02, "exceeded", "exceeded"),
+        (None, None, "unknown", "unknown"),
+        (0, 0.0, "within_reported_limit", "within_reported_limit"),
+    ],
+)
+def test_budget_report_distinguishes_unknown_and_exceeded(
+    tokens, cost, token_status, cost_status
+):
+    from investigation_world.observatory.execution import provider_budget_report
+    from investigation_world.observatory.models import ExecutionSpec
+
+    session = _session([
+        ProviderUsage(
+            total_tokens=tokens or 0,
+            total_tokens_available=tokens is not None,
+            cost=cost or 0.0,
+            cost_basis="adapter_reported" if cost is not None else "unknown",
+        )
+    ])
+    session.generate("test")
+    report = provider_budget_report(
+        ExecutionSpec(token_budget=10, cost_budget=0.01), session.summary()
+    )
+    assert report["token_budget"]["status"] == token_status
+    assert report["cost_budget"]["status"] == cost_status
+    assert report["hard_enforcement"] is False
+
+
+def test_unrequested_budget_is_not_compliance_claim():
+    from investigation_world.observatory.execution import provider_budget_report
+    from investigation_world.observatory.models import ExecutionSpec
+
+    report = provider_budget_report(ExecutionSpec(), _session([]).summary())
+    assert report["token_budget"]["status"] == "not_requested"
+    assert report["cost_budget"]["status"] == "not_requested"
+
+
+def test_live_default_rates_are_missing_not_free(tmp_path):
+    from investigation_world.observatory.live import CompanyWorldLiveRunConfig
+
+    config = CompanyWorldLiveRunConfig(
+        model_id="test",
+        public_bundle=tmp_path / "public.json",
+        oracle_bundle=tmp_path / "oracle.json",
+    )
+    assert config.input_cost_per_million is None
+    assert config.output_cost_per_million is None
+    explicit = config.model_copy(
+        update={"input_cost_per_million": 0.0, "output_cost_per_million": 0.0}
+    )
+    usage = _provider_usage(
+        {"usage": {"input_tokens": 1, "output_tokens": 1}},
+        explicit.model_dump(),
+        chat=False,
+    )
+    assert usage.cost_basis == "configured_token_rates"
