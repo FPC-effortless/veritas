@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from .neural_pathway import MAX_ROWS, MAX_VALUES, _hash, _names, _vector
-from .neural_pathway import frozen_centroid_probe
+from .neural_pathway import MAX_ROWS, MAX_VALUES, _hash, _names, _vector, frozen_centroid_probe
 
 
 def memory_trajectory(
