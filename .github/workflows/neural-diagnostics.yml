@@ -1,0 +1,51 @@
+name: Neural diagnostics acceptance
+
+on:
+  pull_request:
+    paths:
+      - 'integrations/trainlab/**'
+      - '.github/workflows/neural-diagnostics.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'integrations/trainlab/**'
+      - '.github/workflows/neural-diagnostics.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  neural-cpu-controls:
+    name: Required neural CPU controls (no skips)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install CPU runtime and TrainLab
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.15,<2.16'
+          python -m pip install './integrations/trainlab[pytorch]'
+          python -m pip check
+      - name: Execute all neural acceptance controls
+        env:
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          python integrations/trainlab/examples/qualify_neural_diagnostics.py --json neural-acceptance.json
+      - name: Retain local acceptance receipt
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: neural-acceptance-py${{ matrix.python }}
+          path: neural-acceptance.json
+          if-no-files-found: warn
