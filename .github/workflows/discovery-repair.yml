@@ -1,0 +1,56 @@
+name: Discovery and repair acceptance
+
+on:
+  pull_request:
+    paths:
+      - 'integrations/trainlab/**'
+      - '.github/workflows/discovery-repair.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'integrations/trainlab/**'
+      - '.github/workflows/discovery-repair.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discovery-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install supported CPU runtime
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.15,<2.16'
+          python -m pip install './integrations/trainlab[pytorch]'
+          python -m pip check
+      - name: Run targeted controls without skips
+        env:
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          python - <<'PY'
+          import unittest
+          import torch
+
+          print(torch.__version__)
+          loader = unittest.defaultTestLoader
+          suite = unittest.TestSuite([
+              loader.discover('integrations/trainlab/tests', pattern=pattern)
+              for pattern in ('test_subspace_discovery.py', 'test_neural_microscope.py')
+          ])
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if result.testsRun < 17 or result.skipped or not result.wasSuccessful():
+              raise SystemExit(1)
+          PY
