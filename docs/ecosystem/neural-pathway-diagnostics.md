@@ -174,3 +174,58 @@ checkpoint is included.
 ```sh
 python -m unittest discover -s integrations/trainlab/tests -p 'test_neural*.py'
 ```
+
+
+## Local researcher quickstart and release gate
+
+This development branch is not a production release. For controlled research
+in a disposable environment with an existing trusted PyTorch installation,
+check out the exact reviewed revision, then run from the repository root:
+
+```sh
+python -m pip install --no-deps -e integrations/trainlab
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python \
+  integrations/trainlab/examples/qualify_neural_diagnostics.py \
+  --json neural-local-acceptance.json
+```
+
+Use a new receipt path. The command fails if PyTorch or any new diagnostic
+module cannot be imported, fewer than 19 controls are discovered, any test
+fails or errors, or any test is skipped. It records the resolved module
+source digests and runtime versions. LOCAL_CONTROLS_PASSED is limited to
+constructed CPU controls, not production, security, GPU, model integration,
+scientific or deployment qualification. Do not run this experimental branch
+with production credentials or untrusted callbacks or checkpoints.
+
+Start by using the offline capture-panel functions on authorized saved
+observations. For native capture, explicitly put a trusted model in eval mode,
+choose an output-bearing named module (not a hidden internal state), and use
+a small input. For example, with an already loaded compatible PyTorch model:
+
+```python
+from trainlab.neural_capture import inspect_forward
+
+# model and inputs are supplied by your existing model loader.
+model.eval()
+print([name for name, _ in model.named_modules() if name][:20])
+# Replace the name with a valid tensor-output module in your model.
+report = inspect_forward(
+    model, lambda: model(inputs), module_names=["layers.0"],
+    max_values=65536, max_calls=128,
+)
+print(report["capture_status"], report["invocations"])
+```
+
+The default capture budget is small intentionally. Select short contexts or
+a specific tensor-producing module; do not blindly increase the budget.
+Use adapter-level reset and deterministic replay, confirm capture/sham
+parity, and store actual raw artifacts and checkpoint/data/code hashes in
+TrainLab. The raw forward result is a tensor or model object and must not
+be directly JSON serialized. Architecture-specific FACPA/COG memory writes,
+slot reads, and custom state substitution remain unimplemented adapters.
+
+Full release requires all required CI/security gates, exact-head independent
+review, clean installation, a mandatory PyTorch acceptance run on the
+supported target version, and representative native checkpoint evaluation
+with parity, resource overhead and failure-path measurements. The local
+acceptance command must not replace these gates.
