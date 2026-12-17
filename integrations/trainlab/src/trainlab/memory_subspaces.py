@@ -108,25 +108,29 @@ def inspect_subspaces(contrast, *, singular_values, right_vectors, threshold, ma
         raise ValueError("contrast normalization loses nonzero components")
     coordinates = v @ normalized
     denominator = _norm(normalized)
+    weighted = s[:, None] * coordinates
+    lost = (s[:, None] != 0) & (coordinates != 0) & (weighted == 0)
     reports = []
     for name, indices in bands.items():
         initial = _norm(coordinates[indices]) if indices else 0.0
-        propagated = _norm(s[indices, None] * coordinates[indices]) if indices else 0.0
+        propagated = _norm(weighted[indices]) if indices else 0.0
+        lost_mass = bool(lost[indices].any().item()) if indices else False
         reports.append({
             "band": name, "direction_indices": indices,
             "initial_l2_fraction": _ratio(initial, denominator),
-            "conditional_gain": _ratio(propagated, denominator),
-            "within_band_gain": _ratio(propagated, initial),
+            "conditional_gain": None if lost_mass else _ratio(propagated, denominator),
+            "within_band_gain": None if lost_mass else _ratio(propagated, initial),
+            "weighted_component_underflow": lost_mass,
         })
     reconstruction_error = _norm(v.T @ coordinates - normalized)
     return {
         "schema": "trainlab.memory-subspace-inspection.v1",
-        "status": "TESTED" if denominator else "INCONCLUSIVE",
+        "status": "TESTED" if denominator and not lost.any().item() else "INCONCLUSIVE",
         "scientific_qualification": "NOT_QUALIFIED",
         "input_sha256": _digest([contrast, singular_values, right_vectors, threshold, margin]),
         "torch_version": str(torch.__version__),
         "threshold": threshold, "margin": margin, "bands": reports,
-        "total_conditional_gain": _ratio(_norm(s[:, None] * coordinates), denominator),
+        "total_conditional_gain": None if lost.any().item() else _ratio(_norm(weighted), denominator),
         "relative_reconstruction_error": _ratio(reconstruction_error, denominator),
         "scope": "Numerical slot-space projection of a caller-declared contrast, not semantics.",
     }
@@ -144,7 +148,7 @@ def patch_subspace(recipient, donor, *, singular_values, right_vectors, threshol
 
     x = _matrix(recipient)
     y = _matrix(donor, n=x.shape[0], width=x.shape[1])
-    s, v, bands = _basis(singular_values, right_vectors, threshold, margin, x.shape[1])
+    _, v, bands = _basis(singular_values, right_vectors, threshold, margin, x.shape[1])
     if v.shape[0] != x.shape[0] or band not in ("stable", "vulnerable"):
         raise ValueError("compatible bank and stable or vulnerable band required")
     indices = bands[band]
