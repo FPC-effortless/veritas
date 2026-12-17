@@ -97,6 +97,7 @@ def inspect_routing(rows, *, required_ids, comparisons=None):
         width = widths[bank]
         mass = [math.fsum(by_id[rid][1][i] for rid in members) / len(members)
                 for i in range(width)]
+        used = [any(by_id[rid][1][i] > 0 for rid in members) for i in range(width)]
         group_reports.append({
             "bank": bank, "head": head, "direction": direction,
             "observations": len(members),
@@ -105,7 +106,8 @@ def inspect_routing(rows, *, required_ids, comparisons=None):
                 by_id[rid][0]["entropy_nats"] for rid in members
             ) / len(members),
             "effective_slots_of_mean": math.exp(_entropy(mass)),
-            "zero_mass_slots": [i for i, x in enumerate(mass) if x == 0],
+            "zero_mass_slots": [i for i, present in enumerate(used) if not present],
+            "mean_mass_underflow_slots": [i for i, x in enumerate(mass) if used[i] and x == 0],
         })
     pair_reports, seen = [], set()
     pair_values = 0
