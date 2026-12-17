@@ -29,6 +29,33 @@ class AlignmentTests(unittest.TestCase):
         self.assertEqual(result["status"], "INCONCLUSIVE")
         self.assertTrue(result["zero_centered_candidate"])
 
+    def test_constant_decimal_features_are_inconclusive(self):
+        ids = [str(i) for i in range(5)]
+        for constant_reference in (False, True):
+            with self.subTest(constant_reference=constant_reference):
+                rows = [
+                    {"id": i, "group": i,
+                     "reference": [0.1, 0.3, 0.7] if constant_reference else [int(i)],
+                     "candidate": [0.1, 0.3, 0.7]}
+                    for i in ids
+                ]
+                result = compare_representations(rows, required_ids=ids)
+                self.assertEqual(result["status"], "INCONCLUSIVE")
+                self.assertIsNone(result["linear_cka"])
+                self.assertTrue(result["zero_centered_candidate"])
+                self.assertEqual(result["zero_centered_reference"], constant_reference)
+
+    def test_tiny_variation_with_large_constant_offset(self):
+        ids = [str(i) for i in range(5)]
+        rows = [
+            {"id": i, "group": i, "reference": [1e100, int(i) * 1e-300],
+             "candidate": [int(i)]}
+            for i in ids
+        ]
+        result = compare_representations(rows, required_ids=ids)
+        self.assertEqual(result["status"], "TESTED")
+        self.assertAlmostEqual(result["linear_cka"], 1.0)
+
     def test_budget_and_panel_mismatch(self):
         rows = [
             {"id": str(i), "group": str(i), "reference": [i], "candidate": [i]}
