@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import json
 import sys
 import unittest
@@ -17,25 +18,19 @@ def main():
     if args.json is not None and args.json.exists():
         parser.error("receipt path must not exist")
     try:
-        import torch
-
-        from trainlab import (
-            neural_alignment,
-            neural_campaign,
-            neural_capture,
-            neural_pathway,
-            neural_readers,
-            neural_retention,
+        torch = importlib.import_module("torch")
+        modules = tuple(
+            importlib.import_module("trainlab." + name)
+            for name in (
+                "neural_alignment", "neural_campaign", "neural_capture",
+                "neural_pathway", "neural_readers", "neural_retention",
+            )
         )
     except ImportError as exc:
         print(f"NOT_READY: {exc}", file=sys.stderr)
         return 2
 
     # Record the resolved package source hashes, including editable installs.
-    modules = (
-        neural_alignment, neural_campaign, neural_capture, neural_pathway,
-        neural_readers, neural_retention,
-    )
     source_hashes = {
         module.__name__: hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest()
         for module in modules
