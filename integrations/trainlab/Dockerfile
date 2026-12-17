@@ -16,6 +16,9 @@ COPY integrations/forge/src /opt/forge/src
 COPY integrations/forge/examples/dataset_quickstart.py /opt/forge/examples/dataset_quickstart.py
 RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export PIP_CERT=/run/secrets/proxy_ca; fi; \
+    apk add --no-cache --upgrade \
+        'busybox>=1.37.0-r33' 'busybox-binsh>=1.37.0-r33' 'ssl_client>=1.37.0-r33' \
+        'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0' 'sqlite-libs>=3.54.1-r1' && \
     python -m pip install --no-cache-dir --require-hashes -r requirements-server.txt && \
     python -m pip install --no-cache-dir --no-deps . /opt/forge && \
     python -m pip uninstall -y pip && \
