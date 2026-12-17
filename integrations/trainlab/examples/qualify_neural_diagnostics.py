@@ -40,7 +40,7 @@ def main():
     )
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    ready = expected >= 19 and result.testsRun == expected and result.wasSuccessful()
+    ready = expected >= 25 and result.testsRun == expected and result.wasSuccessful()
     ready = ready and not result.skipped and not result.expectedFailures
     receipt = {
         "schema": "trainlab.neural-local-acceptance.v1",
