@@ -114,7 +114,10 @@ class PrecisionRegression(unittest.TestCase):
             {'id':'short','answer_ids':[0]}, {'id':'long','answer_ids':[0,0]}], vocab_size=2)
         self.assertEqual(r['sequence_likelihood_winners'], ['short'])
         self.assertEqual(r['mean_token_likelihood_winners'], ['short'])
-        self.assertEqual(r['records'][0]['score']['sum_log_probability'], -math.log1p(math.exp(-50.)))
+        self.assertEqual(
+            r['records'][0]['score']['sum_log_probability'], -math.log1p(math.exp(-50.))
+        )
+
     def test_aggregate_overflow_is_lab_error(self):
         import torch
 
