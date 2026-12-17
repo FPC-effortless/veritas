@@ -20,7 +20,9 @@ class MicroscopeTests(unittest.TestCase):
             self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
             self.assertNotIn("<script>", page)
             self.assertIn("Content-Security-Policy", page)
-            self.assertEqual(receipt["output_sha256"], hashlib.sha256(output.read_bytes()).hexdigest())
+            self.assertEqual(
+                receipt["output_sha256"], hashlib.sha256(output.read_bytes()).hexdigest()
+            )
             with self.assertRaises(FileExistsError):
                 build_microscope(pins, output, authorized_local_only=True)
 
