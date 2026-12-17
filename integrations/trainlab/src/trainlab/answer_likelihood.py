@@ -57,19 +57,25 @@ def score_answer(forward, reset, *, prompt_ids, answer_ids, vocab_size,
                 device="cpu", dtype=torch.float64
             )
             _require(torch.isfinite(row).all().item(), "nonfinite answer logits")
-            centered = row - row.max()
-            lp = torch.log_softmax(centered, dim=0)
-            target_logp = lp[token].item()
+            top = int(row.argmax().item())
+            centered = row - row[top]
+            target_centered = centered[token].item()
+            tail = centered.exp()
+            tail[top] = 0.0
+            target_logp = target_centered - math.log1p(tail.sum().item())
             _require(math.isfinite(target_logp), "unrepresentable target log probability")
             values.append({
                 "answer_position": offset,
                 "target_id": token,
                 "log_probability": target_logp,
-                "top1_id": int(row.argmax().item()),
+                "top1_id": top,
                 "strict_rank": 1 + int((row > row[token]).sum().item()),
                 "tied_at_target": int((row == row[token]).sum().item()),
             })
-    total = math.fsum(v["log_probability"] for v in values)
+    try:
+        total = math.fsum(v["log_probability"] for v in values)
+    except OverflowError:
+        _require(False, "unrepresentable sequence log probability")
     _require(math.isfinite(total), "unrepresentable sequence log probability")
     return {
         "schema": "trainlab.full-answer-likelihood.v1",

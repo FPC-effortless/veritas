@@ -103,5 +103,26 @@ class AnswerLikelihoodTests(unittest.TestCase):
         self.assertAlmostEqual(report["sum_log_probability"], -2 * math.log1p(2 * math.exp(-4)))
 
 
+@unittest.skipUnless(importlib.util.find_spec("torch"), "optional PyTorch")
+class PrecisionRegression(unittest.TestCase):
+    def test_no_false_tie(self):
+        import torch
+
+        def forward(ids):
+            return torch.tensor([[0., -50.], [0., -40.]][:len(ids)], dtype=torch.float64)
+        r = compare_candidates(forward, lambda:None, prompt_ids=[1], candidates=[
+            {'id':'short','answer_ids':[0]}, {'id':'long','answer_ids':[0,0]}], vocab_size=2)
+        self.assertEqual(r['sequence_likelihood_winners'], ['short'])
+        self.assertEqual(r['mean_token_likelihood_winners'], ['short'])
+        self.assertEqual(r['records'][0]['score']['sum_log_probability'], -math.log1p(math.exp(-50.)))
+    def test_aggregate_overflow_is_lab_error(self):
+        import torch
+
+        def forward(ids):
+            return torch.tensor([[0., -1e308]]*len(ids), dtype=torch.float64)
+        with self.assertRaisesRegex(LabError, 'unrepresentable sequence log probability'):
+            score_answer(forward, lambda:None, prompt_ids=[0], answer_ids=[1,1], vocab_size=2)
+
+
 if __name__ == "__main__":
     unittest.main()
