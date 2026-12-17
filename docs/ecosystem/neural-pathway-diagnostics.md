@@ -139,3 +139,38 @@ question-conditioned captures require architecture-specific adapters.
 
 The software tests use constructed fixtures only. No native FACPA, Atlas,
 COG or LRC checkpoint has been executed in this branch's acceptance evidence.
+
+
+## Representation alignment and temporal recoverability
+
+`trainlab.neural_alignment.compare_representations` computes centered linear
+CKA on a complete, ordered paired panel of frozen feature vectors. Different
+feature widths are supported. Global scaling and orthogonal basis changes can
+preserve this score; constant centered features yield INCONCLUSIVE rather than
+a fabricated similarity. Bounds limit feature elements and Gram computation.
+Use the same natural document/token positions, and retain capture specification,
+model identities and group provenance. CKA is descriptive geometry, not proof
+that two models have equivalent capabilities or compatible block interfaces.
+Do not infer a repair from a high score. Pair this measurement with held-out
+logits, actual task performance, block substitution and interface interventions.
+
+`trainlab.neural_retention.memory_trajectory` compares centroid recoverability
+at predeclared ages. All observed ages must use exactly the same train and
+evaluation IDs, groups and labels; missing panels are reported as NOT_RUN.
+When a common coordinate basis is declared, a reader fitted at the first age
+is evaluated at every later age alongside a separately refitted reader. If
+refitting succeeds but transfer fails, a change of accessible representation
+is plausible; neither result establishes loss of semantic information or the
+native decoder's use of it. A missing anchor disables fixed-reader transfer.
+No interpolation, post-hoc age selection, or statistical qualification is
+performed. Reuse natural examples and group-disjoint splits; repeat with
+alternative readers and matched controls before drawing scientific conclusions.
+
+The software controls cover orthogonal/scale/translation invariance, unequal
+feature widths, constant representations, budget rejection, temporal sign
+reversal and collapse, missing ages and changing labels. No native model
+checkpoint is included.
+
+```sh
+python -m unittest discover -s integrations/trainlab/tests -p 'test_neural*.py'
+```
