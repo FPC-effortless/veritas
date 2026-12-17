@@ -84,5 +84,20 @@ class WriteTests(unittest.TestCase):
             inspect_write([[1]], [[1]], protected_slots=[True])
 
 
+class PrecisionRegression(unittest.TestCase):
+    def test_exact_integer_and_mixed_slot_deltas(self):
+        for a,b in [(2**53,2**53+1),(float(2**53),2**53+1),(2**53+1,float(2**53))]:
+            r=inspect_write([[a]],[[b]],protected_slots=[0])
+            self.assertEqual(r['protected_violations'],[0])
+            self.assertEqual(r['records'][0]['l2_change'],1)
+            self.assertEqual(r['records'][0]['max_abs_change'],1)
+
+        tiny = math.ulp(0.0)
+        r = inspect_write([[0.0], [2**53 + 1]], [[tiny], [2**53 + 1]], protected_slots=[0, 1])
+        self.assertEqual(r["protected_violations"], [0])
+        self.assertEqual(r["records"][0]["l2_change"], tiny)
+        self.assertEqual(r["records"][1]["l2_change"], 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()

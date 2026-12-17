@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from fractions import Fraction
 
 MAX_ROWS = 4096
 MAX_SLOTS = 4096
@@ -141,6 +142,14 @@ def inspect_routing(rows, *, required_ids, comparisons=None):
     }
 
 
+def _difference(left, right):
+    if type(left) is not type(right):
+        integer = left if type(left) is int else right
+        if abs(integer) > 2**53:
+            return float(Fraction(left) - Fraction(right))
+    return left - right
+
+
 def inspect_write(before, after, *, protected_slots):
     """Audit observed slot updates, including exact protected-row invariance.
 
@@ -168,10 +177,11 @@ def inspect_write(before, after, *, protected_slots):
         changed = any(x != y for x, y in zip(a, b))
         if changed and i in protected:
             violations.append(i)
+        delta = [_difference(x, y) for x, y in zip(a, b)]
         records.append({
             "slot": i, "protected": i in protected, "changed": changed,
-            "l2_change": math.dist(a, b),
-            "max_abs_change": max(abs(x - y) for x, y in zip(a, b)),
+            "l2_change": math.hypot(*delta),
+            "max_abs_change": max(map(abs, delta)),
         })
     return {
         "schema": "trainlab.memory-write-inspection.v1",
