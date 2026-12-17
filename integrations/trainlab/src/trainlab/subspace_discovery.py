@@ -94,9 +94,11 @@ def discover_subspace(train, evaluation, *, rank, seed=17):
     if rank > width or work > MAX_WORK:
         raise ValueError("discovery work budget exceeded")
     # Global training-only normalization preserves the geometry of features.
-    scale = x[:n].abs().max().item()
-    z = x / scale if scale else x
-    if not torch.isfinite(z).all().item() or ((x != 0) & (z == 0)).any().item():
+    shifted = x - x[0]
+    scale = shifted[:n].abs().max().item()
+    z = shifted / scale if scale else shifted
+    if (not torch.isfinite(z).all().item() or z.abs().max().item() > 1e100
+            or ((shifted != 0) & (z == 0)).any().item()):
         raise ValueError("normalization loses finite feature information")
     center = z[:n].mean(dim=0)
     z = z - center
@@ -104,6 +106,11 @@ def discover_subspace(train, evaluation, *, rank, seed=17):
 
     def fit(target):
         means = torch.stack([z[:n][target == i].mean(0) for i in range(len(labels))])
+        means = means - means[0]
+        mean_scale = means.abs().max().item()
+        if not mean_scale:
+            return None
+        means = means / mean_scale
         means = means - means.mean(0)
         _, s, v = torch.linalg.svd(means, full_matrices=False)
         cutoff = max(means.shape) * torch.finfo(torch.float64).eps * s[0].item()
@@ -121,11 +128,11 @@ def discover_subspace(train, evaluation, *, rank, seed=17):
         means = torch.stack([
             features[:n][targets == i].mean(0) for i in range(len(labels))
         ])
-        distances = torch.cdist(features[n:], means,
-                                compute_mode="donot_use_mm_for_euclid_dist")
-        if not torch.isfinite(distances).all().item():
-            raise ValueError("nonfinite reader distances")
-        predicted = distances.argmin(1).tolist()
+        centroids = means.tolist()
+        predicted = [
+            min(range(len(labels)), key=lambda i: (math.dist(row, centroids[i]), i))
+            for row in features[n:].tolist()
+        ]
         return {
             "accuracy": sum(p == t.item() for p, t in zip(predicted, y[n:])) / len(evaluation),
             "predictions": [{"id": r["id"], "label": labels[p]}
@@ -152,7 +159,8 @@ def discover_subspace(train, evaluation, *, rank, seed=17):
         "rank": rank, "width": width, "seed": seed,
         "train_rows": n, "evaluation_rows": len(evaluation),
         "basis_rows": basis.tolist() if basis is not None else None,
-        "train_scale": scale, "train_center_normalized": center.tolist(),
+        "train_scale": scale, "train_reference": x[0].tolist(),
+        "train_center_normalized": center.tolist(),
         "shuffle_changed_labels": int((shuffled != y[:n]).sum().item()),
         "majority_accuracy": sum(r["label"] == majority for r in evaluation) / len(evaluation),
         "scores": scores,
@@ -212,6 +220,10 @@ def matched_directional_controls(recipient, donor, *, basis_rows, seeds):
         realized = _norm(actual)
         error = _norm(actual - intended) / wanted if wanted else None
         norm_error = abs(realized / target_absolute - 1) if target_absolute else None
+        if error is not None and not math.isfinite(error):
+            error = None
+        if norm_error is not None and not math.isfinite(norm_error):
+            norm_error = None
         lost = bool(((projected != 0) & (intended == 0)).any().item())
         valid = (not lost and error is not None and error <= TOL
                  and norm_error is not None and norm_error <= TOL)
