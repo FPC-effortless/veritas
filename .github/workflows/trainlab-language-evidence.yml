@@ -1,0 +1,43 @@
+name: TrainLab language evidence
+on:
+  pull_request:
+    paths:
+      - 'integrations/trainlab/src/trainlab/**'
+      - 'integrations/trainlab/tests/test_language_evidence.py'
+      - 'integrations/trainlab/tests/test_native_byte_evidence.py'
+      - '.github/workflows/trainlab-language-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cpu-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: integrations/trainlab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU test dependencies
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install numpy safetensors
+          python -c "import torch, numpy, safetensors; assert torch.version.cuda is None; print(torch.__version__, numpy.__version__, safetensors.__version__)"
+          python -m pip freeze
+      - name: Execute both acceptance suites without skips
+        env:
+          PYTHONPATH: src
+        run: |
+          python - <<'PY'
+          import unittest
+          loader = unittest.TestLoader()
+          suite = unittest.TestSuite()
+          for pattern in ('test_language_evidence.py', 'test_native_byte_evidence.py'):
+              suite.addTests(loader.discover('tests', pattern=pattern))
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if result.testsRun != 17 or result.skipped or not result.wasSuccessful():
+              raise SystemExit(1)
+          PY
