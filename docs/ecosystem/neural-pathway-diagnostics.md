@@ -70,3 +70,33 @@ preregistered discriminating control. Retain failures and missing receipts.
 This is a design and first offline implementation, not a completed native
 campaign. No private checkpoints, data, metrics, or provider credentials are
 part of this public contribution.
+
+## Optional native capture and activation substitution
+
+`trainlab.neural_capture.inspect_forward` executes a caller-provided synchronous
+forward under no_grad on an explicitly eval-mode PyTorch model. It captures
+selected named module outputs as independent bounded CPU vectors, with shape,
+dtype, device and invocation index. It can replace a selected invocation output
+with a caller-provided detached tensor matching shape, dtype and device. A missing
+invocation or unapplied patch is INCONCLUSIVE. Hooks are removed even on failure.
+Only dense real floating tensor module outputs are supported; internal state not
+exposed as a module output requires a model-specific adapter. The value budget
+limits recorded elements, not peak memory or full forward compute.
+
+For a frozen counterfactual campaign, run an uninstrumented baseline first,
+then capture-only, a sham same-history patch, the edited-history patch and an
+unrelated-history control. Require baseline/capture parity and explicit reset of
+model state and RNG for every arm. Do not infer that a changed answer is correct
+or that a representation is necessary merely because it is sufficient under a
+patch. Model side effects are not rolled back; the raw returned model result is
+not a JSON receipt. Do not run concurrent forwards or export private activations.
+Attach authorized capture vectors and exact prediction artifacts to TrainLab
+receipts; use existing intervention-comparison for paired focal/collateral scores.
+
+The optional test suite checks actual small PyTorch module execution when torch
+is installed. A skipped test is not native validation, and the small fixture is
+an engineering control rather than evidence about FACPA, COG or Atlas.
+
+```sh
+python -m unittest discover -s integrations/trainlab/tests -p 'test_neural*.py'
+```
