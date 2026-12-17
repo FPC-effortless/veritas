@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 
 from .language_evidence import canonical, prepare, require, rows, score
 from .runner import LabError, contained_file, digest, read_json, write_json
@@ -132,8 +133,8 @@ def run(root, output, config, record, plan_name, spec_name):
     prompt_path = pinned(root, spec["prompts"], inputs)
     prompts = rows(prompt_path, {"id", "prompt"})
     require(prompts.keys() == cases.keys(), "native prompt coverage mismatch")
-    require(config["metrics"].get("generation_exact_match") == "max",
-            "native generation metric required")
+    require(config["metrics"] == {"generation_exact_match": "max"},
+            "native adapter requires the exact generation metric")
     paths = [output_path(output, name, config["artifacts"]) for name in
              (plan["predictions"], plan["report"], spec["trace"])]
     require(len(set(paths)) == 3 and not (output / "metrics.json").exists(),
@@ -189,12 +190,50 @@ def run(root, output, config, record, plan_name, spec_name):
     return 0 if passed else 1
 
 
+def replay(root, original_run, plan_name, spec_name):
+    """Fresh CPU recomputation of recorded artifacts using original pinned inputs."""
+    config = read_json(contained_file(original_run, "experiment.json"))
+    record = read_json(contained_file(original_run, "run.json"))
+    plan = read_json(contained_file(root, plan_name))
+    spec = read_json(contained_file(root, spec_name))
+    original_output = original_run / "output"
+    names = [plan["predictions"], plan["report"], spec["trace"], "metrics.json"]
+    require(len(set(names)) == 4, "replay artifact collision")
+    original_hashes = {name: digest(contained_file(original_output, name)) for name in names}
+    for name in names:
+        if name in record.get("artifacts", {}):
+            require(record["artifacts"][name] == original_hashes[name],
+                    "original artifact differs from run record")
+    for name, expected in record["inputs"].items():
+        require(digest(contained_file(root, name)) == expected, "replay input identity mismatch")
+    with tempfile.TemporaryDirectory(prefix="trainlab-native-replay-") as temporary:
+        output = Path(temporary).resolve()
+        for name in names:
+            target = output / name
+            require(target.resolve().is_relative_to(output), "replay output path escape")
+            target.parent.mkdir(parents=True, exist_ok=True)
+        exit_code = run(root, output, config, record, plan_name, spec_name)
+        reproduced = {name: digest(contained_file(output, name)) for name in names}
+    require(reproduced == original_hashes, "native replay artifact mismatch")
+    require({name: digest(contained_file(original_output, name)) for name in names}
+            == original_hashes, "original evidence changed during replay")
+    return {"schema": "trainlab.native-byte-replay.v1",
+            "status": "REPRODUCED_EXACT_ARTIFACT_BYTES", "artifacts": reproduced,
+            "threshold_met": exit_code == 0, "scope": "same-runtime trusted CPU replay",
+            "scientific_qualification": "NOT_QUALIFIED"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan")
     parser.add_argument("spec")
+    parser.add_argument("--replay-run", type=Path)
     args = parser.parse_args()
     try:
+        if args.replay_run is not None:
+            print(json.dumps(replay(Path.cwd(), args.replay_run.resolve(), args.plan, args.spec),
+                             sort_keys=True))
+            return 0
         output = Path(os.environ["TRAINLAB_OUTPUT_DIR"]).resolve()
         return run(Path.cwd(), output, read_json(output.parent / "experiment.json"),
                    read_json(output.parent / "run.json"), args.plan, args.spec)
