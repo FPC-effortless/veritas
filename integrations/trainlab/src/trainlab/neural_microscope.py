@@ -7,6 +7,7 @@ import hashlib
 import html
 import json
 import math
+import os
 from pathlib import Path
 
 MAX_FILE = 8 * 1024 * 1024
@@ -115,7 +116,8 @@ Do not publish it without authorization. Expand objects and arrays to examine
 the original values. These reports do not prove execution or scientific validity.</p>
 """ + "".join(sections) + "</body></html>"
     output = Path(output)
-    with output.open("x", encoding="utf-8") as target:
+    descriptor = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as target:
         target.write(page)
     return {"reports": len(sections), "nodes": budget[0],
             "output_sha256": hashlib.sha256(page.encode()).hexdigest()}
