@@ -130,7 +130,9 @@ def inspect_subspaces(contrast, *, singular_values, right_vectors, threshold, ma
         "input_sha256": _digest([contrast, singular_values, right_vectors, threshold, margin]),
         "torch_version": str(torch.__version__),
         "threshold": threshold, "margin": margin, "bands": reports,
-        "total_conditional_gain": None if lost.any().item() else _ratio(_norm(weighted), denominator),
+        "total_conditional_gain": (
+            None if lost.any().item() else _ratio(_norm(weighted), denominator)
+        ),
         "relative_reconstruction_error": _ratio(reconstruction_error, denominator),
         "scope": "Numerical slot-space projection of a caller-declared contrast, not semantics.",
     }
