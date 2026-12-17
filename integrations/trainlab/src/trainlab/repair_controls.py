@@ -30,8 +30,8 @@ def assess_repair(rows, *, required_ids, min_focal_gain, max_collateral_damage):
             or len(set(required_ids)) != len(required_ids)):
         raise ValueError("invalid paired panel")
     for threshold in (min_focal_gain, max_collateral_damage):
-        if (type(threshold) not in (int, float) or not math.isfinite(threshold)
-                or not 0 <= threshold <= 1):
+        if (type(threshold) not in (int, float) or not 0 <= threshold <= 1
+                or not math.isfinite(threshold)):
             raise ValueError("threshold must be in [0,1]")
     by_id = {}
     for row in rows:
@@ -134,9 +134,9 @@ def inspect_subspace_gradients(gradient, *, basis_rows):
         g = gradient.detach().to(dtype=torch.float64)
         if not torch.isfinite(g).all().item() or g.abs().max().item() > 1e100:
             raise ValueError("finite bounded gradient required")
-        v = torch.tensor(basis_rows, dtype=torch.float64)
+        v = torch.tensor(basis_rows, dtype=torch.float64, device="cpu")
         rank = v.shape[0]
-        if not torch.allclose(v @ v.T, torch.eye(rank, dtype=torch.float64),
+        if not torch.allclose(v @ v.T, torch.eye(rank, dtype=torch.float64, device="cpu"),
                               atol=1e-10, rtol=0):
             raise ValueError("orthonormal basis required")
         scale = g.abs().max().item()
