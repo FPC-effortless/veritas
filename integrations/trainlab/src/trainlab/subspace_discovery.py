@@ -55,7 +55,7 @@ def _random_basis(width, rank, seed):
     import torch
 
     generator = torch.Generator(device="cpu").manual_seed(seed)
-    matrix = torch.randn(width, rank, dtype=torch.float64, generator=generator)
+    matrix = torch.randn(width, rank, dtype=torch.float64, generator=generator, device="cpu")
     return torch.linalg.qr(matrix, mode="reduced").Q.T
 
 
@@ -102,7 +102,7 @@ def discover_subspace(train, evaluation, *, rank, seed=17):
         raise ValueError("normalization loses finite feature information")
     center = z[:n].mean(dim=0)
     z = z - center
-    y = torch.tensor([labels.index(r["label"]) for r in rows], dtype=torch.long)
+    y = torch.tensor([labels.index(r["label"]) for r in rows], dtype=torch.long, device="cpu")
 
     def fit(target):
         means = torch.stack([z[:n][target == i].mean(0) for i in range(len(labels))])
@@ -142,8 +142,8 @@ def discover_subspace(train, evaluation, *, rank, seed=17):
     with torch.no_grad():
         basis = fit(y[:n])
         generator = torch.Generator(device="cpu").manual_seed(seed)
-        shuffled = y[:n][torch.randperm(n, generator=generator)]
-        shuffled_basis = fit(shuffled)
+        shuffled = y[:n][torch.randperm(n, generator=generator, device="cpu")]
+        shuffled_basis = fit(shuffled) if (shuffled != y[:n]).any().item() else None
         scores = {
             "discovered": evaluate(basis, y[:n]),
             "random_rank_matched": evaluate(_random_basis(width, rank, seed), y[:n]),
@@ -185,7 +185,7 @@ def matched_directional_controls(recipient, donor, *, basis_rows, seeds):
     v = _matrix(basis_rows, width=x.shape[0])
     rank, slots = v.shape
     if rank > slots or not torch.allclose(
-        v @ v.T, torch.eye(rank, dtype=torch.float64), atol=1e-10, rtol=0
+        v @ v.T, torch.eye(rank, dtype=torch.float64, device="cpu"), atol=1e-10, rtol=0
     ):
         raise ValueError("orthonormal row basis required")
     if type(seeds) is not list or not 1 <= len(seeds) <= 16:
