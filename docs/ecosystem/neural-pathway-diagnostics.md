@@ -100,3 +100,42 @@ an engineering control rather than evidence about FACPA, COG or Atlas.
 ```sh
 python -m unittest discover -s integrations/trainlab/tests -p 'test_neural*.py'
 ```
+
+
+## Frozen readers and controlled intervention campaign
+
+`trainlab.neural_readers.fit_readers` fits a CPU linear classifier and
+one-hidden-layer tanh classifier on frozen features. The only trained weights
+are the diagnostic readers. Training and evaluation row IDs and declared
+groups must be disjoint. Features are standardized on training rows only.
+Both readers have a seeded shuffled-label control, a train-majority baseline,
+and optional fully paired control features (for example, question-only).
+A held-out score is closed-label recoverability, not native decoder competence.
+An individual shuffle can leave labels unchanged, particularly on a tiny panel;
+repeat declared seeds and use independent natural documents for inference.
+The arithmetic work bound is a conservative screening heuristic, not a measured
+wall-time or peak-memory guarantee. The caller must avoid running inside an
+inference-mode context and supervise the recipe with a timeout.
+
+`trainlab.neural_campaign.intervention_campaign` executes seven declared arms
+on every required row: original, edited, no evidence, capture-only, sham,
+edited patch and unrelated patch. Each callback runs after explicit caller
+reset. The report retains errors and exact answers. A specific switch requires
+a correct original answer, capture and sham parity, an edited-target response
+under the edited patch, and no edited-target response under the unrelated patch.
+Missing arms prevent a complete switch-rate claim. Cases without a correct
+original answer are outside that switch denominator; separately inspect their
+full outputs. This tests answer-level effects, not exact tensor/logit parity.
+The adapter must bind the real state, weights, data, RNG and intervention recipe
+to an existing TrainLab receipt. These orchestration callbacks are trusted;
+the helper does not attest that the supplied callbacks implement the named arms.
+
+For temporal retention, run the same frozen probe protocol at a predeclared
+series of memory ages, holding panel IDs, split, class set and reader budget
+constant; report individual stages, controls and coverage rather than declaring
+a percentage of information lost from activation distance. Compare native
+answer behavior and full-answer likelihood separately. Slot-conditioned and
+question-conditioned captures require architecture-specific adapters.
+
+The software tests use constructed fixtures only. No native FACPA, Atlas,
+COG or LRC checkpoint has been executed in this branch's acceptance evidence.
