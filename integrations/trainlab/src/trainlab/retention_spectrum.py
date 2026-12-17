@@ -16,7 +16,8 @@ def _row(values, width, *, write=False):
     if not isinstance(values, list) or len(values) != width:
         raise ValueError("inconsistent vector width")
     if any(type(x) not in (int, float) or abs(x) > 1e100
-           or not math.isfinite(x) for x in values):
+           or not math.isfinite(x) or (type(x) is int and abs(x) > 2**53)
+           for x in values):
         raise ValueError("finite bounded values required")
     if write and (any(x < 0 or x > 1 for x in values)
                   or math.fsum(values) > 1.000001):
@@ -102,6 +103,7 @@ def retention_spectrum(alpha, *, horizons, protected_slots=None, contrasts=None)
             gains = []
             for name, x in matrices.items():
                 gain = None
+                underflow = False
                 if x is not None:
                     # Scale the propagated result before taking the norm to
                     # avoid mistaking subnormal components for exact zeros.
@@ -112,11 +114,15 @@ def retention_spectrum(alpha, *, horizons, protected_slots=None, contrasts=None)
                             if scale else 0.0)
                     if not math.isfinite(gain):
                         raise ValueError("nonfinite contrast gain")
-                gains.append({"id": name, "conditional_l2_gain": gain})
+                    underflow = scale > 0 and gain == 0.0
+                gains.append({
+                    "id": name, "conditional_l2_gain": None if underflow else gain,
+                    "gain_underflow": underflow,
+                })
             reports.append({
                 "horizon": h,
                 "singular_values": singular.tolist(),
-                "right_singular_vectors": right.tolist(),
+                "right_singular_vectors_by_row": right.tolist(),
                 "min_gain": singular[-1].item(),
                 "max_gain": singular[0].item(),
                 "protected_identity_rows": all(
