@@ -43,7 +43,10 @@ def compare_representations(
         if any(len(_vector(r[key])) != width for r in ordered):
             raise ValueError("inconsistent feature dimension")
         x = torch.tensor([r[key] for r in ordered], dtype=torch.float64, device="cpu")
-        # Normalize scale before centering to avoid overflow on large captures.
+        # Remove the reference row before scaling or averaging. Constant
+        # columns become exact zeros, rather than floating-point mean residues.
+        # The validated feature bound makes the subtraction safe in float64.
+        x = x - x[0]
         scale = x.abs().max().item()
         x = x / scale if scale else x
         matrices[key] = x - x.mean(dim=0)
