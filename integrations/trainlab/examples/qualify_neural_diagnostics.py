@@ -18,13 +18,20 @@ def main():
         parser.error("receipt path must not exist")
     try:
         import torch
-        from trainlab import neural_alignment, neural_campaign, neural_capture
-        from trainlab import neural_pathway, neural_readers, neural_retention
+
+        from trainlab import (
+            neural_alignment,
+            neural_campaign,
+            neural_capture,
+            neural_pathway,
+            neural_readers,
+            neural_retention,
+        )
     except ImportError as exc:
         print(f"NOT_READY: {exc}", file=sys.stderr)
         return 2
 
-    # Test the installed package, not an accidentally shadowed source tree.
+    # Record the resolved package source hashes, including editable installs.
     modules = (
         neural_alignment, neural_campaign, neural_capture, neural_pathway,
         neural_readers, neural_retention,
