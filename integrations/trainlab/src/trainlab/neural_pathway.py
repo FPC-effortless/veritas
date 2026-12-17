@@ -39,6 +39,25 @@ def _vector(value):
     return value
 
 
+def _stable_distances(u, v):
+    """Return absolute L2 and scale-independent L2 without squaring raw values."""
+    distance = math.dist(u, v)
+    if distance == 0.0:
+        return 0.0, 0.0
+    delta = [i - j for i, j in zip(u, v)]
+    delta_scale = max(abs(d) for d in delta)
+    scale = max(max(abs(i) for i in u), max(abs(j) for j in v))
+    delta_norm = math.hypot(*(d / delta_scale for d in delta))
+    scale_norm = max(math.hypot(*(i / scale for i in u)),
+                     math.hypot(*(j / scale for j in v)))
+    dm, de = math.frexp(delta_scale)
+    sm, se = math.frexp(scale)
+    relative = math.ldexp((delta_norm / scale_norm) * (dm / sm), de - se)
+    # If a positive ratio is below the representable FP64 range, do not
+    # manufacture a zero/no-change measurement. Absolute L2 remains available.
+    return distance, relative if relative else None
+
+
 def paired_pathway(rows, *, required_ids, stages):
     """Compare original/edited captures of identical cases at ordered stages.
 
@@ -57,6 +76,7 @@ def paired_pathway(rows, *, required_ids, stages):
         raise ValueError("panel IDs must match exactly")
     stage_stats = {s: [] for s in stages}
     missing = {s: 0 for s in stages}
+    underflow = {s: 0 for s in stages}
     widths = {}
     total_values = 0
     answers = Counter()
@@ -94,18 +114,33 @@ def paired_pathway(rows, *, required_ids, stages):
             total_values += len(u) + len(v)
             if total_values > MAX_VALUES:
                 raise ValueError("capture budget exceeded")
-            distance = math.sqrt(math.fsum((i - j) ** 2 for i, j in zip(u, v)))
-            scale = max(math.sqrt(math.fsum(i*i for i in u)),
-                        math.sqrt(math.fsum(i*i for i in v)))
-            relative = distance / scale if scale else 0.0
-            distances[stage] = {"l2": distance, "relative_l2": relative}
-            stage_stats[stage].append(relative)
+            distance, relative = _stable_distances(u, v)
+            distances[stage] = {"l2": distance, "relative_l2": relative,
+                                "relative_l2_underflow": relative is None}
+            underflow[stage] += int(relative is None)
+            if relative is not None:
+                stage_stats[stage].append(relative)
         per_case.append({"id": case_id, "distances": distances,
                          "paired_correct": None if x is None or y is None
                          else x == a and y == b})
     n = len(ids)
     keys = ("paired_observed", "original_correct", "edited_correct", "both_correct",
             "unchanged", "control_observed", "all_three_same")
+    stage_reports = []
+    for stage in stages:
+        mean = None
+        mean_underflow = False
+        if not missing[stage] and not underflow[stage]:
+            total = math.fsum(stage_stats[stage])
+            mean = total / n
+            mean_underflow = total > 0 and mean == 0.0
+            if mean_underflow:
+                mean = None
+        stage_reports.append({
+            "stage": stage, "observed": n - missing[stage], "missing": missing[stage],
+            "relative_l2_underflow_cases": underflow[stage],
+            "mean_relative_l2": mean, "mean_relative_l2_underflow": mean_underflow,
+        })
     return {
         "schema": SCHEMA, "input_sha256": _hash({"rows": rows, "ids": ids, "stages": stages}),
         "scientific_qualification": "NOT_QUALIFIED",
@@ -115,9 +150,7 @@ def paired_pathway(rows, *, required_ids, stages):
         "required_cases": n, "answers": {k: answers[k] for k in keys},
         "paired_accuracy": answers["both_correct"] / n
         if answers["paired_observed"] == n else None,
-        "stages": [{"stage": s, "observed": len(stage_stats[s]), "missing": missing[s],
-                    "mean_relative_l2": math.fsum(stage_stats[s]) / n
-                    if not missing[s] else None} for s in stages],
+        "stages": stage_reports,
         "cases": per_case,
         "interpretation": "Vector differences are not recovered information or causal use."
     }
@@ -128,7 +161,7 @@ def frozen_centroid_probe(train, evaluation):
 
     Each observation has id, group, label, vector. Group and row IDs must be
     disjoint between train and evaluation; labels must be known in training.
-    Nearest-centroid classifier, squared Euclidean distance; ties lexicographic.
+    Nearest-centroid classifier, Euclidean distance; ties lexicographic.
     No fitting or threshold selection on evaluation. Caller owns split validity.
     """
     if not train or not evaluation or len(train) + len(evaluation) > MAX_ROWS:
@@ -160,7 +193,7 @@ def frozen_centroid_probe(train, evaluation):
     predictions = []
     for r in evaluation:
         predicted = min(centroids, key=lambda label: (
-            math.fsum((a-b)**2 for a, b in zip(r["vector"], centroids[label])), label))
+            math.dist(r["vector"], centroids[label]), label))
         predictions.append({
             "id": r["id"], "predicted": predicted, "correct": predicted == r["label"]
         })
