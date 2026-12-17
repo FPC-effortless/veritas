@@ -161,7 +161,9 @@ def frozen_centroid_probe(train, evaluation):
     for r in evaluation:
         predicted = min(centroids, key=lambda label: (
             math.fsum((a-b)**2 for a, b in zip(r["vector"], centroids[label])), label))
-        predictions.append({"id": r["id"], "predicted": predicted, "correct": predicted == r["label"]})
+        predictions.append({
+            "id": r["id"], "predicted": predicted, "correct": predicted == r["label"]
+        })
     n = len(evaluation)
     return {"schema": SCHEMA, "probe": "nearest_centroid",
             "input_sha256": _hash({"train": train, "evaluation": evaluation}),
@@ -170,4 +172,6 @@ def frozen_centroid_probe(train, evaluation):
             "accuracy": sum(r["correct"] for r in predictions)/n,
             "train_majority_baseline": sum(r["label"] == majority for r in evaluation)/n,
             "predictions": predictions,
-            "interpretation": "Recoverability for this reader and split only; not causal utilization."}
+            "interpretation": (
+                "Recoverability for this reader and split only; not causal utilization."
+            )}
