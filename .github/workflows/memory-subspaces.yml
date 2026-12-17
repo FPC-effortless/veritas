@@ -1,0 +1,54 @@
+name: Memory subspace acceptance
+
+on:
+  pull_request:
+    paths:
+      - 'integrations/trainlab/**'
+      - '.github/workflows/memory-subspaces.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'integrations/trainlab/**'
+      - '.github/workflows/memory-subspaces.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  subspace-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.13']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install declared CPU runtime
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch>=2.15,<2.16'
+          python -m pip install './integrations/trainlab[pytorch]'
+          python -m pip check
+      - name: Execute memory subspace controls without skips
+        env:
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          python - <<'PY'
+          import unittest
+          import torch
+
+          print(torch.__version__)
+          suite = unittest.defaultTestLoader.discover(
+              'integrations/trainlab/tests', pattern='test_memory_subspaces.py'
+          )
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if result.testsRun < 9 or result.skipped or not result.wasSuccessful():
+              raise SystemExit(1)
+          PY
