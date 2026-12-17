@@ -79,7 +79,7 @@ def inspect_parameters(model, *, parameter_names, reference=None, spectral_names
         rms = scale * z.square().mean().sqrt().item()
         result.update(
             mean=scale * z.mean().item(),
-            rms=rms,
+            rms=None if scale > 0 and rms == 0 else rms,
             l2=norm(x),
             min=x.min().item(),
             max=x.max().item(),
@@ -119,7 +119,9 @@ def inspect_parameters(model, *, parameter_names, reference=None, spectral_names
                             "input_max_abs": scale, "normalized_singular_values": values,
                             "rank_at_machine_tolerance": sum(v > tol for v in values),
                             "normalized_rank_tolerance": tol,
-                            "stable_rank": math.fsum((v / top) ** 2 for v in values) if top else 0.0,
+                            "stable_rank": (
+                                math.fsum((v / top) ** 2 for v in values) if top else 0.0
+                            ),
                         }
             if other is not None:
                 y = other[name].detach().to(dtype=torch.float64)
@@ -129,10 +131,21 @@ def inspect_parameters(model, *, parameter_names, reference=None, spectral_names
                 if ref["nonfinite_elements"] or result["statistics"]["nonfinite_elements"]:
                     incomplete = True
                 else:
-                    delta = norm(x - y)
-                    scale = max(result["statistics"]["l2"], ref["l2"])
-                    relative = delta / scale if scale else 0.0
-                    underflow = delta > 0 and relative == 0.0
+                    difference = x - y
+                    delta = norm(difference)
+                    delta_scale = difference.abs().max().item()
+                    scale = max(result["statistics"]["max_abs"], ref["max_abs"])
+                    relative = 0.0
+                    if delta_scale:
+                        dn = torch.linalg.vector_norm(difference / delta_scale).item()
+                        sn = max(
+                            torch.linalg.vector_norm(x / scale).item(),
+                            torch.linalg.vector_norm(y / scale).item(),
+                        )
+                        dm, de = math.frexp(delta_scale)
+                        sm, se = math.frexp(scale)
+                        relative = math.ldexp((dn / sn) * (dm / sm), de - se)
+                    underflow = delta_scale > 0 and relative == 0.0
                     result["comparison"] = {
                         "exact_changed_elements": int((x != y).sum().item()),
                         "l2_change": delta,
