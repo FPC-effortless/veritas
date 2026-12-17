@@ -1,3 +1,4 @@
+import math
 import unittest
 
 from trainlab.neural_pathway import frozen_centroid_probe, paired_pathway
@@ -16,6 +17,54 @@ class PathwayTests(unittest.TestCase):
         self.assertGreater(r["stages"][0]["mean_relative_l2"], 1)
         self.assertEqual(r["stages"][1]["mean_relative_l2"], 0)
         self.assertEqual(r["scientific_qualification"], "NOT_QUALIFIED")
+
+    def test_tiny_distinct_vectors_remain_distinct(self):
+        for scale in (1e-200, 1e-320, math.ulp(0.0), 1e100):
+            with self.subTest(scale=scale):
+                rows = [{"id": "a", "original_target": "x", "edited_target": "y",
+                         "captures": {"write": {"original": [scale, 0],
+                                                "edited": [0, scale]}}}]
+                report = paired_pathway(rows, required_ids=["a"], stages=["write"])
+                distance = report["cases"][0]["distances"]["write"]
+                self.assertEqual(distance["l2"], math.hypot(scale, scale))
+                self.assertGreater(distance["l2"], 0)
+                self.assertAlmostEqual(distance["relative_l2"], math.sqrt(2))
+                self.assertAlmostEqual(report["stages"][0]["mean_relative_l2"], math.sqrt(2))
+                self.assertFalse(distance["relative_l2_underflow"])
+
+    def test_unrepresentable_ratio_is_not_zero(self):
+        tiny = math.ulp(0.0)
+        rows = [{"id": "a", "original_target": "x", "edited_target": "y",
+                 "captures": {"write": {"original": [1e100, 0],
+                                        "edited": [1e100, tiny]}}}]
+        report = paired_pathway(rows, required_ids=["a"], stages=["write"])
+        distance = report["cases"][0]["distances"]["write"]
+        self.assertEqual(distance["l2"], tiny)
+        self.assertIsNone(distance["relative_l2"])
+        self.assertTrue(distance["relative_l2_underflow"])
+        self.assertEqual(report["stages"][0]["observed"], 1)
+        self.assertEqual(report["stages"][0]["relative_l2_underflow_cases"], 1)
+        self.assertIsNone(report["stages"][0]["mean_relative_l2"])
+
+    def test_unrepresentable_mean_is_not_zero(self):
+        tiny = math.ulp(0.0)
+        rows = [
+            {"id": i, "original_target": "x", "edited_target": "y",
+             "captures": {"write": {"original": [1, 0], "edited": [1, delta]}}}
+            for i, delta in (("a", tiny), ("b", 0))
+        ]
+        report = paired_pathway(rows, required_ids=["a", "b"], stages=["write"])
+        self.assertEqual(report["cases"][0]["distances"]["write"]["relative_l2"], tiny)
+        self.assertEqual(report["cases"][1]["distances"]["write"]["relative_l2"], 0)
+        self.assertIsNone(report["stages"][0]["mean_relative_l2"])
+        self.assertTrue(report["stages"][0]["mean_relative_l2_underflow"])
+
+    def test_centroid_scoring_preserves_tiny_separation(self):
+        train = [{"id": "a", "group": "g1", "label": "x", "vector": [0]},
+                 {"id": "b", "group": "g2", "label": "y", "vector": [1e-200]}]
+        ev = [{"id": "c", "group": "g3", "label": "x", "vector": [0]},
+              {"id": "d", "group": "g4", "label": "y", "vector": [1e-200]}]
+        self.assertEqual(frozen_centroid_probe(train, ev)["accuracy"], 1)
 
     def test_missing_is_not_success_or_zero(self):
         rows = [{"id": "a", "original_target": "red", "edited_target": "blue"}]
