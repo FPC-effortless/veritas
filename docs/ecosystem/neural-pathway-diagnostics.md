@@ -190,7 +190,7 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python \
 ```
 
 Use a new receipt path. The command fails if PyTorch or any new diagnostic
-module cannot be imported, fewer than 19 controls are discovered, any test
+module cannot be imported, fewer than 25 controls are discovered, any test
 fails or errors, or any test is skipped. It records the resolved module
 source digests and runtime versions. LOCAL_CONTROLS_PASSED is limited to
 constructed CPU controls, not production, security, GPU, model integration,
@@ -229,3 +229,31 @@ review, clean installation, a mandatory PyTorch acceptance run on the
 supported target version, and representative native checkpoint evaluation
 with parity, resource overhead and failure-path measurements. The local
 acceptance command must not replace these gates.
+
+
+## Numerical regression acceptance
+
+Centered linear CKA subtracts a reference row before normalization and
+centering. Constant feature columns therefore contribute exact zeros rather
+than arithmetic mean residue. A constant representation on either side remains
+INCONCLUSIVE with a null similarity. This also removes large constant offsets
+before rescaling a small varying signal.
+
+Paired pathway distances use stable Euclidean norms and independently scaled
+mantissas/exponents for relative distances. Exact equal vectors report zero.
+When a positive relative L2 cannot be represented in binary64, the per-case
+relative_l2 is null and relative_l2_underflow is true. The stage retains the
+number of observations and relative_l2_underflow_cases, and reports a null
+mean rather than silently omitting cases. If a positive aggregate rounds to
+zero, mean_relative_l2_underflow is true and the mean is null. Absolute L2
+remains available in each case. Consumers must distinguish null from zero.
+
+Centroid scoring uses Euclidean rather than squared Euclidean distance; the
+ranking is mathematically equivalent but avoids squaring tiny differences.
+The no-skips acceptance command requires at least 25 controls, including six
+regressions for constant decimal features, tiny variation under a large offset,
+small and subnormal distances, unrepresentable ratios/means, and centroid
+separation. The dedicated CI installs the declared TrainLab PyTorch extra
+(torch >=2.15,<2.16 plus NumPy); a passing legacy 2.10 local run is not proof
+of acceptance on the declared runtime. No GPU or native checkpoint
+qualification is implied.
