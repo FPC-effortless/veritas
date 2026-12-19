@@ -38,8 +38,53 @@ def _cka_from_gram(a, b):
     return min(1.0, max(0.0, float(((a / na) * (b / nb)).sum().item())))
 
 
+def _permutation_factory(rows, seed, blocked):
+    """Shuffle entire groups of matching size within a declared stratum.
+
+    Position within each group is the order in required_ids and must have the
+    same meaning across groups. The caller owns exchangeability.
+    """
+    rng = random.Random(seed)
+    n = len(rows)
+    if not blocked:
+        def unrestricted():
+            order = list(range(n))
+            rng.shuffle(order)
+            return order
+        return unrestricted
+    blocks = {}
+    for i, row in enumerate(rows):
+        stratum = row.get("stratum", "")
+        if not isinstance(stratum, str):
+            raise ValueError("invalid stratum")
+        blocks.setdefault(row["group"], []).append((i, stratum))
+    buckets = {}
+    for members in blocks.values():
+        signature = tuple(stratum for _, stratum in members)
+        buckets.setdefault(signature, []).append([i for i, _ in members])
+    if not any(len(bucket) > 1 for bucket in buckets.values()):
+        raise ValueError("no exchangeable groups for blocked permutation")
+    def blocked_order():
+        order = list(range(n))
+        for bucket in buckets.values():
+            donors = list(bucket)
+            rng.shuffle(donors)
+            for target, donor in zip(bucket, donors):
+                for i, j in zip(target, donor):
+                    order[i] = j
+        return order
+    return blocked_order
+
+
+def _relabel_neighbors(neighbors, order):
+    inverse = [0] * len(order)
+    for i, j in enumerate(order):
+        inverse[j] = i
+    return [{inverse[j] for j in neighbors[i]} for i in order]
+
+
 def calibrated_cka(rows, *, required_ids, permutations=999, seed=0,
-                   max_elements=1_000_000, max_gram_work=100_000_000):
+                   max_elements=1_000_000, max_gram_work=100_000_000, blocked=False):
     """Linear CKA with row/column-permuted candidate-Gram empirical null.
 
     Rows contain id, group, reference and candidate vectors. The permutation
@@ -74,11 +119,10 @@ def calibrated_cka(rows, *, required_ids, permutations=999, seed=0,
                 "permutation_p_value":None,"null_mean":None,"null_sd":None,
                 "permutations":0,"reason":"degenerate centered representation",
                 "input_sha256":_hash({"rows":rows,"ids":ids,"seed":seed})}
-    rng = random.Random(seed)
+    permutation = _permutation_factory(ordered, seed, blocked)
     null = []
-    order = list(range(n))
     for _ in range(permutations):
-        rng.shuffle(order)
+        order = permutation()
         idx = torch.tensor(order, dtype=torch.long)
         permuted = gy.index_select(0, idx).index_select(1, idx)
         score = _cka_from_gram(gx, permuted)
@@ -93,9 +137,9 @@ def calibrated_cka(rows, *, required_ids, permutations=999, seed=0,
             "scientific_qualification":"NOT_QUALIFIED","linear_cka":observed,
             "permutation_p_value":p,"null_mean":mean,"null_sd":math.sqrt(variance),
             "observed_minus_null_mean":observed-mean,"permutations":permutations,
-            "seed":seed,"rows":n,"groups":len({r["group"] for r in ordered}),
+            "seed":seed,"blocked":blocked,"rows":n,"groups":len({r["group"] for r in ordered}),
             "widths":widths,"input_sha256":_hash({"rows":rows,"ids":ids,"seed":seed,
-            "permutations":permutations}),
+            "permutations":permutations,"blocked":blocked}),
             "interpretation":"Empirical row-correspondence test; not semantic equivalence."}
 
 
@@ -111,7 +155,7 @@ def _neighbors(vectors, k):
     return distances
 
 
-def local_neighborhood_alignment(rows, *, required_ids, k=5, permutations=999, seed=0):
+def local_neighborhood_alignment(rows, *, required_ids, k=5, permutations=999, seed=0, blocked=False):
     """Compare k-nearest-neighbor sets across unequal-width paired features.
 
     Reports mean per-row Jaccard overlap and an empirical row-correspondence
@@ -145,7 +189,7 @@ def local_neighborhood_alignment(rows, *, required_ids, k=5, permutations=999, s
     null = []
     for _ in range(permutations):
         rng.shuffle(order)
-        permuted = [nb[j] for j in order]
+        permuted = _relabel_neighbors(nb, order)
         null.append(math.fsum(len(x & y)/len(x | y) for x,y in zip(na,permuted))/n)
     mean = math.fsum(null)/len(null)
     sd = math.sqrt(math.fsum((v-mean)**2 for v in null)/(len(null)-1))
@@ -155,7 +199,7 @@ def local_neighborhood_alignment(rows, *, required_ids, k=5, permutations=999, s
             "mean_jaccard_overlap":observed,"permutation_null_mean":mean,
             "permutation_null_sd":sd,"permutation_p_value":p,
             "observed_minus_null_mean":observed-mean,"permutations":permutations,
-            "seed":seed,"input_sha256":_hash({"rows":rows,"ids":ids,"k":k,
+            "seed":seed,"blocked":blocked,"input_sha256":_hash({"rows":rows,"ids":ids,"k":k,
             "permutations":permutations,"seed":seed}),
             "interpretation":"Local rank agreement on this panel; not shared semantics."}
 
