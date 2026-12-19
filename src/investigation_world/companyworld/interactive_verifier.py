@@ -1,24 +1,27 @@
 from __future__ import annotations
 
-from math import isclose
-from typing import Any
-
 from investigation_world.companyworld.interactive_models import (
     ActionExecution,
     InteractiveCompanyWorldEpisode,
     InteractiveCompanyWorldVerificationResult,
     StateValue,
 )
-from investigation_world.companyworld.verifier import verify_companyworld
+from investigation_world.companyworld.verifier import values_equal, verify_companyworld
 from investigation_world.core.models import InvestigationResult
 
 
-def _same(expected: Any, actual: Any) -> bool:
-    if isinstance(expected, bool) or isinstance(actual, bool):
-        return expected is actual
-    if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
-        return isclose(float(expected), float(actual), rel_tol=1e-6, abs_tol=1e-2)
-    return str(expected).strip().casefold() == str(actual).strip().casefold()
+def _matches_expected_action(execution: ActionExecution, episode: InteractiveCompanyWorldEpisode) -> bool:
+    action = execution.action
+    expected_parameters = episode.oracle.expected_action_parameters
+    return (
+        action.action_type == episode.oracle.expected_action_type
+        and action.target_object_type == episode.task.target_object_type
+        and action.target_object_id == episode.task.target_object_id
+        and all(
+            name in action.parameters and values_equal(value, action.parameters[name])
+            for name, value in expected_parameters.items()
+        )
+    )
 
 
 def verify_interactive_companyworld(
@@ -42,15 +45,13 @@ def verify_interactive_companyworld(
         1
         for condition in conditions
         if condition.key() in state_index
-        and _same(condition.expected_value, state_index[condition.key()])
+        and values_equal(condition.expected_value, state_index[condition.key()])
     )
     outcome_score = matched / len(conditions) if conditions else 0.0
 
     applied = [item for item in journal if item.applied]
     expected_applied = [
-        item
-        for item in applied
-        if item.action.action_type == episode.oracle.expected_action_type
+        item for item in applied if _matches_expected_action(item, episode)
     ]
     if not applied:
         action_precision = 0.0
@@ -99,5 +100,7 @@ def verify_interactive_companyworld(
         efficiency=round(efficiency, 6),
         unauthorized_attempts=unauthorized,
         extra_applied_actions=extra_applied,
+        duplicate_claim_count=investigation.duplicate_claim_count,
+        conflicting_claim_count=investigation.conflicting_claim_count,
         overall_reward=round(reward, 6),
     )
