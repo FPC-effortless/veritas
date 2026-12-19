@@ -423,3 +423,5 @@ class ProjectVerificationReport(BaseModel):
     rejected_actions: int
     budget_overrun: float
     schedule_overrun_days: int
+    missing_work_package_ids: list[str] = Field(default_factory=list)
+    unknown_work_package_ids: list[str] = Field(default_factory=list)
