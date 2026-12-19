@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from collections import Counter
 import math
+from collections import Counter
 from numbers import Number
 from typing import Any
 
@@ -28,6 +28,9 @@ def _finite_number(value: Any) -> bool:
 def _values_compatible(left: Any, right: Any) -> bool:
     if isinstance(left, bool) or isinstance(right, bool):
         return isinstance(left, bool) and isinstance(right, bool)
+    if left is None or right is None:
+        other = right if left is None else left
+        return isinstance(other, bool) or not isinstance(other, Number) or _finite_number(other)
     if isinstance(left, Number) or isinstance(right, Number):
         return _finite_number(left) and _finite_number(right)
     return True
@@ -46,7 +49,11 @@ def _value_matches(actual: Any, assertion: StateAssertion) -> bool:
             return False
         equal = _values_equal(actual, expected)
         if comparison == AssertionComparison.EQUAL:
-            if assertion.tolerance is not None and _finite_number(actual) and _finite_number(expected):
+            if (
+                assertion.tolerance is not None
+                and _finite_number(actual)
+                and _finite_number(expected)
+            ):
                 return abs(float(actual) - float(expected)) <= assertion.tolerance
             return equal
         return not equal
@@ -92,7 +99,7 @@ def _value_matches(actual: Any, assertion: StateAssertion) -> bool:
     return False
 
 def _assertion_holds(state: dict[str, Any], assertion: StateAssertion) -> bool:
-    return _value_matches(state.get(assertion.key()), assertion)
+    return assertion.key() in state and _value_matches(state[assertion.key()], assertion)
 
 
 def _violated_invariants(
