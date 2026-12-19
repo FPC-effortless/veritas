@@ -259,6 +259,8 @@ def test_veritas_facade_builds_and_validates_distribution():
     assert validation["valid"] is True
     assert manifest.domain_counts == {domain.value: 9 for domain in WorldDomain}
 
+
+
 def test_operational_verifier_distinguishes_missing_state_from_explicit_none():
     episode = build_financial_spreadsheet_world(seed=42)
     oracle = episode.oracle.model_copy(
