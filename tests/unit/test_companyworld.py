@@ -369,6 +369,7 @@ def test_false_fact_stuffing_reduces_score(tmp_path: Path):
     )
     assert verify_companyworld(stuffed, episode).overall_reward < verify_companyworld(clean, episode).overall_reward
 
+
 def test_duplicate_claims_are_counted_and_reduce_reward(tmp_path: Path) -> None:
     episode = CompanyWorldAdapter(_fixture(tmp_path)).compile_episodes(limit=1)[0]
     target = episode.oracle.facts[0]
