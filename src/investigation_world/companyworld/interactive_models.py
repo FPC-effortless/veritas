@@ -156,4 +156,6 @@ class InteractiveCompanyWorldVerificationResult(BaseModel):
     efficiency: float = 0.0
     unauthorized_attempts: int = 0
     extra_applied_actions: int = 0
+    duplicate_claim_count: int = 0
+    conflicting_claim_count: int = 0
     overall_reward: float = 0.0
