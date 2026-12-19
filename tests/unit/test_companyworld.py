@@ -420,6 +420,21 @@ def test_contradictory_duplicate_claims_cannot_be_laundered(tmp_path: Path) -> N
     assert score.overall_reward == 0.0
 
 
+
+def test_oracle_rejects_duplicate_fact_targets(tmp_path: Path) -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    from investigation_world.companyworld.models import CompanyWorldOracle
+
+    episode = CompanyWorldAdapter(_fixture(tmp_path)).compile_episodes(limit=1)[0]
+    payload = episode.oracle.model_dump()
+    first_fact = payload["facts"][0]
+    payload["facts"] = [first_fact, first_fact]
+
+    with pytest.raises(ValidationError, match="oracle fact targets must be unique"):
+        CompanyWorldOracle.model_validate(payload)
+
 def test_verifier_value_comparison_keeps_booleans_separate_from_numbers() -> None:
     from investigation_world.companyworld.verifier import values_equal
 
