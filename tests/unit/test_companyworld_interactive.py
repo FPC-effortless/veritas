@@ -196,6 +196,7 @@ def test_actions_do_not_rewrite_evidence_records():
     after = [item.model_dump(mode="json") for item in episode.investigation.records]
     assert before == after
 
+
 def test_interactive_action_credit_requires_expected_target() -> None:
     from investigation_world.companyworld.interactive_models import ActionExecution, StateValue
     from investigation_world.companyworld.interactive_verifier import (
