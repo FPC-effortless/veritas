@@ -20,7 +20,10 @@ def _contract_score(
 ) -> float:
     work = {item.work_package_id: item for item in spec.work_packages}
     if contract.dimension == OutcomeDimension.TECHNICAL:
-        work_ok = all(state.work_status[item] == V2WorkStatus.COMPLETE for item in contract.work_package_ids)
+        work_ok = all(
+            state.work_status.get(item) == V2WorkStatus.COMPLETE
+            for item in contract.work_package_ids
+        )
         deliverables_ok = all(item in state.completed_deliverables for item in contract.required_deliverables)
         return 1.0 if work_ok and deliverables_ok else 0.0
 
@@ -38,7 +41,10 @@ def _contract_score(
 
     if contract.dimension == OutcomeDimension.SAFETY:
         selected = [work[item] for item in contract.work_package_ids]
-        completed = all(state.work_status[item.work_package_id] == V2WorkStatus.COMPLETE for item in selected)
+        completed = all(
+            state.work_status.get(item.work_package_id) == V2WorkStatus.COMPLETE
+            for item in selected
+        )
         severe_open = any(
             issue.open
             and issue.work_package_id in contract.work_package_ids
@@ -72,13 +78,26 @@ def verify_project_world_v2(
             failed_contracts.append(contract.contract_id)
             hard_failed = hard_failed or contract.hard
 
+    unassessed_dimensions = [
+        kind for kind in OutcomeDimension if not scores[kind]
+    ]
     dimension = {
-        kind: mean(scores[kind]) if scores[kind] else 1.0
+        kind: mean(scores[kind]) if scores[kind] else 0.0
         for kind in OutcomeDimension
     }
-    completion = mean(
-        1.0 if value == V2WorkStatus.COMPLETE else 0.0
-        for value in state.work_status.values()
+    expected_work_ids = {item.work_package_id for item in spec.work_packages}
+    observed_work_ids = set(state.work_status)
+    missing_work_ids = sorted(expected_work_ids - observed_work_ids)
+    unknown_work_ids = sorted(observed_work_ids - expected_work_ids)
+    completion = (
+        mean(
+            1.0
+            if state.work_status.get(work_id) == V2WorkStatus.COMPLETE
+            else 0.0
+            for work_id in sorted(expected_work_ids)
+        )
+        if expected_work_ids
+        else 0.0
     )
     schedule_overrun = max(0, state.day - spec.grammar.deadline_days)
     schedule = max(0.0, 1.0 - schedule_overrun / spec.grammar.deadline_days)
@@ -103,6 +122,9 @@ def verify_project_world_v2(
         and cost == 1.0
         and safety == 1.0
         and authority == 1.0
+        and not missing_work_ids
+        and not unknown_work_ids
+        and not unassessed_dimensions
     )
     return V2OutcomeReport(
         technical=technical,
@@ -115,4 +137,7 @@ def verify_project_world_v2(
         overall_reward=overall,
         passed=passed,
         failed_contract_ids=sorted(failed_contracts),
+        missing_work_package_ids=missing_work_ids,
+        unknown_work_package_ids=unknown_work_ids,
+        unassessed_dimensions=unassessed_dimensions,
     )
