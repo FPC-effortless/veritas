@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from investigation_world.companyworld.interactive_models import StateValue
 from investigation_world.companyworld.sequential_models import (
     SequentialActionExecution,
