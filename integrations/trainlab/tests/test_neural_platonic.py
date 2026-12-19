@@ -1,3 +1,4 @@
+import importlib.util
 import unittest
 
 from trainlab.neural_platonic import (
@@ -12,6 +13,7 @@ class PlatonicDarkMemoryTests(unittest.TestCase):
                  "candidate":[float(i),float(i%3),float((i*i)%7),1.0]}
                 for i in range(n)]
 
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch optional extra not installed")
     def test_calibrated_cka_detects_paired_geometry_and_is_reproducible(self):
         rows=self._rows()
         a=calibrated_cka(rows,required_ids=[str(i) for i in range(12)],
@@ -23,6 +25,7 @@ class PlatonicDarkMemoryTests(unittest.TestCase):
         self.assertEqual(a["permutations"],99)
         self.assertEqual(a["scientific_qualification"],"NOT_QUALIFIED")
 
+    @unittest.skipUnless(importlib.util.find_spec("torch"), "PyTorch optional extra not installed")
     def test_local_neighborhood_alignment(self):
         rows=self._rows()
         r=local_neighborhood_alignment(rows,required_ids=[str(i) for i in range(12)],
