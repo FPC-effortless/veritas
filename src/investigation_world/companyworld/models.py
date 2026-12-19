@@ -81,6 +81,13 @@ class CompanyWorldOracle(BaseModel):
     hidden_error_id: str | None = None
     hidden_cause: str | None = None
 
+    @model_validator(mode="after")
+    def validate_unique_fact_targets(self) -> "CompanyWorldOracle":
+        keys = [fact.key() for fact in self.facts]
+        if len(keys) != len(set(keys)):
+            raise ValueError("oracle fact targets must be unique")
+        return self
+
 
 class CompanyWorldEpisode(BaseModel):
     """Compiled operational investigation episode with public records and private oracle."""
@@ -162,4 +169,6 @@ class CompanyWorldVerificationResult(BaseModel):
     efficiency: float = 0.0
     false_fact_count: int = 0
     unresolved_fact_count: int = 0
+    duplicate_claim_count: int = 0
+    conflicting_claim_count: int = 0
     overall_reward: float = 0.0
