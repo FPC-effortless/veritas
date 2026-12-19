@@ -5,6 +5,7 @@ from investigation_world.operational import (
     EpisodeSubmission,
     OperationalDistributionConfig,
     OperationalRuntime,
+    StateAssertion,
     WorldDomain,
     build_financial_spreadsheet_world,
     build_operational_suite,
@@ -13,6 +14,7 @@ from investigation_world.operational import (
     private_oracle_payload,
     public_distribution_payload,
     validate_operational_distribution,
+    verify_operational_episode,
 )
 from investigation_world.veritas import Veritas
 
@@ -256,3 +258,84 @@ def test_veritas_facade_builds_and_validates_distribution():
     assert manifest.total_cases == config.total_cases
     assert validation["valid"] is True
     assert manifest.domain_counts == {domain.value: 9 for domain in WorldDomain}
+
+
+
+def test_operational_verifier_distinguishes_missing_state_from_explicit_none():
+    episode = build_financial_spreadsheet_world(seed=42)
+    oracle = episode.oracle.model_copy(
+        update={
+            "target_state": [
+                StateAssertion(
+                    object_id="nullable-object",
+                    field_name="nullable-field",
+                    expected_value=None,
+                )
+            ]
+        }
+    )
+    missing = verify_operational_episode(
+        oracle=oracle,
+        state={},
+        events=[],
+        submission=EpisodeSubmission(),
+        tool_calls=0,
+        cost_spent=0,
+    )
+    explicit_none = verify_operational_episode(
+        oracle=oracle,
+        state={"nullable-object.nullable-field": None},
+        events=[],
+        submission=EpisodeSubmission(),
+        tool_calls=0,
+        cost_spent=0,
+    )
+
+    assert missing.target_assertions_met == 0
+    assert missing.outcome == 0.0
+    assert explicit_none.target_assertions_met == 1
+    assert explicit_none.outcome == 1.0
+
+
+def test_operational_verifier_does_not_coerce_booleans_to_numbers():
+    episode = build_financial_spreadsheet_world(seed=42)
+    oracle = episode.oracle.model_copy(
+        update={
+            "target_state": [
+                StateAssertion(
+                    object_id="typed-object",
+                    field_name="enabled",
+                    expected_value=True,
+                    tolerance=0.0,
+                )
+            ]
+        }
+    )
+    score = verify_operational_episode(
+        oracle=oracle,
+        state={"typed-object.enabled": 1},
+        events=[],
+        submission=EpisodeSubmission(),
+        tool_calls=0,
+        cost_spent=0,
+    )
+
+    assert score.target_assertions_met == 0
+    assert score.state == 0.0
+
+
+def test_operational_runtime_requires_explicit_matching_action_parameters():
+    from investigation_world.operational.models import HiddenActionEffect
+
+    episode = build_financial_spreadsheet_world(seed=42)
+    runtime = OperationalRuntime(episode)
+    action = episode.task.available_actions[0]
+    effect = HiddenActionEffect(
+        action_name=action.name,
+        required_parameters={"enabled": True},
+    )
+    runtime._effects_by_action[action.name] = [effect]
+
+    assert runtime._matching_effect(action, {}) is None
+    assert runtime._matching_effect(action, {"enabled": 1}) is None
+    assert runtime._matching_effect(action, {"enabled": True}) is effect

@@ -17,6 +17,8 @@ dataset, training, behavioral and repair diagnostics still to build.
 | TrainLab | Trusted command execution, reproducible run records, diagnostics and artifact integrity | [TrainLab](../../integrations/trainlab/README.md) |
 | Research Lab OS | Experimental protocol, queue, research-memory and evidence coordination | [Research Lab](../../integrations/research_lab/README.md) |
 
+The evaluator capability inventory and expansion programme are tracked in the [qualification roadmap](../qualification/evaluator-capability-roadmap.md). It distinguishes implemented verifier contracts from task-specific and scientific qualification evidence still required.
+
 ```mermaid
 flowchart LR
     F[Forge: frozen public data] --> T[TrainLab: agent submissions]

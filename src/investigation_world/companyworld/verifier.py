@@ -27,11 +27,19 @@ def _normalize(value: Any) -> Any:
     return value
 
 
-def _equal(left: Any, right: Any) -> bool:
+def values_equal(left: Any, right: Any) -> bool:
+    """Compare evaluator values without conflating booleans, numbers, or nulls."""
+
     a = _normalize(left)
     b = _normalize(right)
+    if isinstance(a, bool) or isinstance(b, bool):
+        return isinstance(a, bool) and isinstance(b, bool) and a is b
+    if a is None or b is None:
+        return a is b
     if isinstance(a, float) and isinstance(b, float):
-        return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-6)
+        return math.isfinite(a) and math.isfinite(b) and math.isclose(
+            a, b, rel_tol=1e-9, abs_tol=1e-6
+        )
     return a == b
 
 
@@ -66,7 +74,7 @@ def _record_supports_fact(record: CompanyWorldRecord, target: OperationalFactTar
     if not same_object:
         return False
 
-    if target.field_name in record.fields and _equal(
+    if target.field_name in record.fields and values_equal(
         record.fields[target.field_name], target.expected_value
     ):
         return True
@@ -132,25 +140,40 @@ def verify_companyworld(
 
     oracle = episode.oracle
     truth = _fact_map(oracle.facts)
-    predicted: dict[tuple[str, str, str], Any] = {}
+    claims_by_key: dict[tuple[str, str, str], list[Any]] = {}
     unresolved = 0
     for claim in result.claims:
         key = _claim_key(claim)
         if key is None or "value" not in claim:
             unresolved += 1
             continue
-        predicted[key] = claim.get("value")
+        claims_by_key.setdefault(key, []).append(claim.get("value"))
 
+    duplicate_claim_count = sum(len(values) - 1 for values in claims_by_key.values())
+    conflicting_keys = {
+        key
+        for key, values in claims_by_key.items()
+        if any(not values_equal(values[0], value) for value in values[1:])
+    }
+    conflicting_claim_count = len(conflicting_keys)
+
+    predicted: dict[tuple[str, str, str], Any] = {
+        key: values[0]
+        for key, values in claims_by_key.items()
+        if key not in conflicting_keys
+    }
     correct: set[tuple[str, str, str]] = set()
-    incorrect: set[tuple[str, str, str]] = set()
+    incorrect: set[tuple[str, str, str]] = set(conflicting_keys)
     for key, value in predicted.items():
         target = truth.get(key)
-        if target is not None and _equal(value, target.expected_value):
+        if target is not None and values_equal(value, target.expected_value):
             correct.add(key)
         else:
             incorrect.add(key)
 
-    precision = len(correct) / max(1, len(predicted))
+    # Count every submitted claim. Repeated statements must not disappear through dict
+    # deduplication, and malformed claims remain visible through the same precision denominator.
+    precision = len(correct) / max(1, len(result.claims))
     recall = len(correct) / max(1, len(truth))
     fact_score = 0.0 if precision + recall == 0 else 2 * precision * recall / (precision + recall)
 
@@ -165,7 +188,7 @@ def verify_companyworld(
     # Grounded correctness is the reward-bearing quantity. Partial listed-count support contributes
     # fractionally; unsupported oracle-correct claims remain visible in fact_score but do not count
     # as grounded success.
-    grounded_fact_score = _f1(supported, len(predicted), len(truth))
+    grounded_fact_score = _f1(supported, len(result.claims), len(truth))
 
     substantive = bool(predicted)
     if oracle.answerable:
@@ -195,7 +218,9 @@ def verify_companyworld(
             + 0.05 * abstention
             + 0.05 * efficiency
         )
-        false_ratio = len(incorrect) / max(1, len(predicted))
+        false_ratio = (
+            len(incorrect) + duplicate_claim_count + unresolved
+        ) / max(1, len(result.claims))
         reward -= min(0.35, 0.25 * false_ratio)
         reward = max(0.0, min(1.0, reward))
 
@@ -209,5 +234,7 @@ def verify_companyworld(
         efficiency=efficiency,
         false_fact_count=len(incorrect),
         unresolved_fact_count=unresolved,
+        duplicate_claim_count=duplicate_claim_count,
+        conflicting_claim_count=conflicting_claim_count,
         overall_reward=reward,
     )

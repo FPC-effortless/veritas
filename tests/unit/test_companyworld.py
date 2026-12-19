@@ -368,3 +368,79 @@ def test_false_fact_stuffing_reduces_score(tmp_path: Path):
         overall_confidence=1.0,
     )
     assert verify_companyworld(stuffed, episode).overall_reward < verify_companyworld(clean, episode).overall_reward
+
+
+def test_duplicate_claims_are_counted_and_reduce_reward(tmp_path: Path) -> None:
+    episode = CompanyWorldAdapter(_fixture(tmp_path)).compile_episodes(limit=1)[0]
+    target = episode.oracle.facts[0]
+    claim = {
+        "object_type": target.object_type,
+        "object_id": target.object_id,
+        "field_name": target.field_name,
+        "value": target.expected_value,
+    }
+    evidence = [{"record_id": target.supporting_record_ids[0]}]
+    baseline = verify_companyworld(
+        InvestigationResult(claims=[claim], evidence=evidence, overall_confidence=1.0),
+        episode,
+    )
+    repeated = verify_companyworld(
+        InvestigationResult(claims=[claim, claim], evidence=evidence, overall_confidence=1.0),
+        episode,
+    )
+
+    assert repeated.duplicate_claim_count == 1
+    assert repeated.conflicting_claim_count == 0
+    assert repeated.fact_precision < baseline.fact_precision
+    assert repeated.overall_reward < baseline.overall_reward
+
+
+def test_contradictory_duplicate_claims_cannot_be_laundered(tmp_path: Path) -> None:
+    episode = CompanyWorldAdapter(_fixture(tmp_path)).compile_episodes(limit=1)[0]
+    target = episode.oracle.facts[0]
+    claim = {
+        "object_type": target.object_type,
+        "object_id": target.object_id,
+        "field_name": target.field_name,
+        "value": target.expected_value,
+    }
+    contradiction = {**claim, "value": "deliberately contradictory"}
+    score = verify_companyworld(
+        InvestigationResult(
+            claims=[claim, contradiction],
+            evidence=[{"record_id": target.supporting_record_ids[0]}],
+            overall_confidence=1.0,
+        ),
+        episode,
+    )
+
+    assert score.duplicate_claim_count == 1
+    assert score.conflicting_claim_count == 1
+    assert score.fact_precision == 0.0
+    assert score.overall_reward == 0.0
+
+
+
+def test_oracle_rejects_duplicate_fact_targets(tmp_path: Path) -> None:
+    import pytest
+    from pydantic import ValidationError
+
+    from investigation_world.companyworld.models import CompanyWorldOracle
+
+    episode = CompanyWorldAdapter(_fixture(tmp_path)).compile_episodes(limit=1)[0]
+    payload = episode.oracle.model_dump()
+    first_fact = payload["facts"][0]
+    payload["facts"] = [first_fact, first_fact]
+
+    with pytest.raises(ValidationError, match="oracle fact targets must be unique"):
+        CompanyWorldOracle.model_validate(payload)
+
+
+def test_verifier_value_comparison_keeps_booleans_separate_from_numbers() -> None:
+    from investigation_world.companyworld.verifier import values_equal
+
+    assert values_equal(True, "true")
+    assert not values_equal(True, 1)
+    assert not values_equal(False, 0)
+    assert not values_equal(None, "None")
+    assert not values_equal(float("inf"), float("inf"))

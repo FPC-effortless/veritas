@@ -195,3 +195,116 @@ def test_actions_do_not_rewrite_evidence_records():
     )
     after = [item.model_dump(mode="json") for item in episode.investigation.records]
     assert before == after
+
+
+def test_interactive_action_credit_requires_expected_target() -> None:
+    from investigation_world.companyworld.interactive_models import ActionExecution, StateValue
+    from investigation_world.companyworld.interactive_verifier import (
+        verify_interactive_companyworld,
+    )
+
+    episode = _manager_episode()
+    state = [
+        StateValue(
+            object_type=condition.object_type,
+            object_id=condition.object_id,
+            field_name=condition.field_name,
+            value=condition.expected_value,
+        )
+        for condition in episode.oracle.outcome_conditions
+    ]
+    wrong_target = ActionExecution(
+        sequence=1,
+        action=OperationalAction(
+            action_type=episode.oracle.expected_action_type,
+            target_object_type=episode.task.target_object_type,
+            target_object_id="WRONG-TARGET",
+        ),
+        actor_role=episode.task.actor_role,
+        authorized=True,
+        applied=True,
+    )
+
+    score = verify_interactive_companyworld(
+        InvestigationResult(),
+        episode,
+        state=state,
+        journal=[wrong_target],
+    )
+
+    assert score.outcome_score == 1.0
+    assert score.action_precision == 0.0
+
+
+def test_interactive_action_credit_requires_expected_parameters() -> None:
+    from investigation_world.companyworld.interactive_models import ActionExecution
+    from investigation_world.companyworld.interactive_verifier import (
+        verify_interactive_companyworld,
+    )
+
+    episode = _manager_episode()
+    oracle = episode.oracle.model_copy(
+        update={"expected_action_parameters": {"approval_scope": "FINANCE"}}
+    )
+    episode = episode.model_copy(update={"oracle": oracle})
+    action = ActionExecution(
+        sequence=1,
+        action=OperationalAction(
+            action_type=episode.oracle.expected_action_type,
+            target_object_type=episode.task.target_object_type,
+            target_object_id=episode.task.target_object_id,
+        ),
+        actor_role=episode.task.actor_role,
+        authorized=True,
+        applied=True,
+    )
+
+    score = verify_interactive_companyworld(
+        InvestigationResult(),
+        episode,
+        state=[],
+        journal=[action],
+    )
+
+    assert score.action_precision == 0.0
+
+
+def test_interactive_state_comparison_does_not_coerce_null_to_string() -> None:
+    from investigation_world.companyworld.interactive_models import (
+        InteractiveOutcomeCondition,
+        StateValue,
+    )
+    from investigation_world.companyworld.interactive_verifier import (
+        verify_interactive_companyworld,
+    )
+
+    episode = _manager_episode()
+    oracle = episode.oracle.model_copy(
+        update={
+            "outcome_conditions": [
+                InteractiveOutcomeCondition(
+                    object_type="TEST",
+                    object_id="ONE",
+                    field_name="nullable",
+                    expected_value=None,
+                )
+            ]
+        }
+    )
+    episode = episode.model_copy(update={"oracle": oracle})
+
+    score = verify_interactive_companyworld(
+        InvestigationResult(),
+        episode,
+        state=[
+            StateValue(
+                object_type="TEST",
+                object_id="ONE",
+                field_name="nullable",
+                value="None",
+            )
+        ],
+        journal=[],
+    )
+
+    assert score.outcome_score == 0.0

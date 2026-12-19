@@ -2,13 +2,11 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from numbers import Number
 from typing import Any
 
 from investigation_world.core.models import InvestigationBudget
 from investigation_world.operational.models import (
     ActionEvent,
-    AssertionComparison,
     EpisodeSubmission,
     HiddenActionEffect,
     OperationalEpisode,
@@ -18,7 +16,11 @@ from investigation_world.operational.models import (
     VerificationBreakdown,
 )
 from investigation_world.operational.substrate import PersistentOperationalSubstrate
-from investigation_world.operational.verifier import verify_operational_episode
+from investigation_world.operational.verifier import (
+    _value_matches,
+    _values_equal,
+    verify_operational_episode,
+)
 
 
 class OperationalRecordIndex:
@@ -67,35 +69,7 @@ class OperationalRecordIndex:
 
 
 def _assertion_matches(state: dict[str, Any], assertion: StateAssertion) -> bool:
-    actual = state.get(assertion.key())
-    expected = assertion.expected_value
-    comparison = assertion.comparison
-    if assertion.tolerance is not None and isinstance(actual, Number) and isinstance(expected, Number):
-        if comparison == AssertionComparison.EQUAL:
-            return abs(float(actual) - float(expected)) <= assertion.tolerance
-    if comparison == AssertionComparison.EQUAL:
-        return actual == expected
-    if comparison == AssertionComparison.NOT_EQUAL:
-        return actual != expected
-    if comparison == AssertionComparison.LESS_THAN:
-        return actual is not None and actual < expected
-    if comparison == AssertionComparison.LESS_THAN_OR_EQUAL:
-        return actual is not None and actual <= expected
-    if comparison == AssertionComparison.GREATER_THAN:
-        return actual is not None and actual > expected
-    if comparison == AssertionComparison.GREATER_THAN_OR_EQUAL:
-        return actual is not None and actual >= expected
-    if comparison == AssertionComparison.CONTAINS:
-        try:
-            return expected in actual
-        except TypeError:
-            return False
-    if comparison == AssertionComparison.IN:
-        try:
-            return actual in expected
-        except TypeError:
-            return False
-    return False
+    return assertion.key() in state and _value_matches(state[assertion.key()], assertion)
 
 
 class OperationalRuntime:
@@ -172,7 +146,10 @@ class OperationalRuntime:
         parameters: dict[str, Any],
     ) -> HiddenActionEffect | None:
         for effect in self._effects_by_action.get(action.name, []):
-            if all(parameters.get(key) == value for key, value in effect.required_parameters.items()):
+            if all(
+                key in parameters and _values_equal(parameters[key], value)
+                for key, value in effect.required_parameters.items()
+            ):
                 return effect
         return None
 

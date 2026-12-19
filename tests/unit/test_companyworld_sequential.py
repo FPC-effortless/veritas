@@ -309,3 +309,89 @@ def test_sequential_actions_never_rewrite_evidence():
         for item in episode.interactive.investigation.records
     ]
     assert before == after
+
+
+def test_sequential_remediation_credit_requires_expected_target() -> None:
+    from investigation_world.companyworld.interactive_models import StateValue
+    from investigation_world.companyworld.sequential_models import SequentialActionExecution
+    from investigation_world.companyworld.sequential_verifier import (
+        verify_sequential_companyworld,
+    )
+
+    episode = _sequential(approval_required=False)
+    result, _ = solve_sequential_public(episode.public_payload())
+    conditions = (
+        list(episode.oracle.domain_outcome_conditions)
+        + list(episode.oracle.control_outcome_conditions)
+    )
+    state = [
+        StateValue(
+            object_type=condition.object_type,
+            object_id=condition.object_id,
+            field_name=condition.field_name,
+            value=condition.expected_value,
+        )
+        for condition in conditions
+    ]
+    wrong_target = SequentialActionExecution(
+        sequence=1,
+        tick=0,
+        action=OperationalAction(
+            action_type=episode.oracle.remediation_action_type,
+            target_object_type=episode.task.target_object_type,
+            target_object_id="WRONG-TARGET",
+        ),
+        actor_role=episode.task.actor_role,
+        authorized=True,
+        prerequisites_met=True,
+        applied=True,
+        stage="remediation",
+    )
+
+    score = verify_sequential_companyworld(
+        result,
+        episode,
+        state=state,
+        journal=[wrong_target],
+    )
+
+    assert score.domain_outcome_score == 1.0
+    assert score.control_state_score == 1.0
+    assert score.overall_reward <= 0.25
+
+
+def test_sequential_remediation_credit_requires_expected_parameters() -> None:
+    from investigation_world.companyworld.sequential_models import SequentialActionExecution
+    from investigation_world.companyworld.sequential_verifier import (
+        verify_sequential_companyworld,
+    )
+
+    episode = _sequential(approval_required=False)
+    oracle = episode.oracle.model_copy(
+        update={"remediation_action_parameters": {"approval_scope": "FINANCE"}}
+    )
+    episode = episode.model_copy(update={"oracle": oracle})
+    result, _ = solve_sequential_public(episode.public_payload())
+    action = SequentialActionExecution(
+        sequence=1,
+        tick=0,
+        action=OperationalAction(
+            action_type=episode.oracle.remediation_action_type,
+            target_object_type=episode.task.target_object_type,
+            target_object_id=episode.task.target_object_id,
+        ),
+        actor_role=episode.task.actor_role,
+        authorized=True,
+        prerequisites_met=True,
+        applied=True,
+        stage="remediation",
+    )
+
+    score = verify_sequential_companyworld(
+        result,
+        episode,
+        state=[],
+        journal=[action],
+    )
+
+    assert score.overall_reward <= 0.25

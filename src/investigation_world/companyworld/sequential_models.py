@@ -141,4 +141,6 @@ class SequentialCompanyWorldVerificationResult(BaseModel):
     prerequisite_violations: int = 0
     extra_applied_actions: int = 0
     ticks_used: int = 0
+    duplicate_claim_count: int = 0
+    conflicting_claim_count: int = 0
     overall_reward: float = 0.0

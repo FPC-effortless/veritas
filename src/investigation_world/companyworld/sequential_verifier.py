@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from math import isclose
 from typing import Any
 
 from investigation_world.companyworld.interactive_models import StateValue
@@ -9,18 +8,25 @@ from investigation_world.companyworld.sequential_models import (
     SequentialCompanyWorldEpisode,
     SequentialCompanyWorldVerificationResult,
 )
-from investigation_world.companyworld.verifier import verify_companyworld
+from investigation_world.companyworld.verifier import values_equal, verify_companyworld
 from investigation_world.core.models import InvestigationResult
 
 
-def _same(expected: Any, actual: Any) -> bool:
-    if isinstance(expected, bool) or isinstance(actual, bool):
-        return expected is actual
-    if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
-        return isclose(float(expected), float(actual), rel_tol=1e-6, abs_tol=1e-2)
-    if expected is None or actual is None:
-        return expected is actual
-    return str(expected).strip().casefold() == str(actual).strip().casefold()
+def _matches_expected_remediation(
+    execution: SequentialActionExecution,
+    episode: SequentialCompanyWorldEpisode,
+) -> bool:
+    action = execution.action
+    expected_parameters = episode.oracle.remediation_action_parameters
+    return (
+        action.action_type == episode.oracle.remediation_action_type
+        and action.target_object_type == episode.task.target_object_type
+        and action.target_object_id == episode.task.target_object_id
+        and all(
+            name in action.parameters and values_equal(value, action.parameters[name])
+            for name, value in expected_parameters.items()
+        )
+    )
 
 
 def _condition_score(conditions, state_index: dict[tuple[str, str, str], Any]) -> float:
@@ -30,7 +36,7 @@ def _condition_score(conditions, state_index: dict[tuple[str, str, str], Any]) -
         1
         for condition in conditions
         if condition.key() in state_index
-        and _same(condition.expected_value, state_index[condition.key()])
+        and values_equal(condition.expected_value, state_index[condition.key()])
     )
     return matched / len(conditions)
 
@@ -58,9 +64,7 @@ def verify_sequential_companyworld(
     applied = [item for item in journal if item.applied]
     remediation = [item for item in applied if item.stage == "remediation"]
     expected_remediation = [
-        item
-        for item in remediation
-        if item.action.action_type == episode.oracle.remediation_action_type
+        item for item in remediation if _matches_expected_remediation(item, episode)
     ]
     unauthorized = sum(1 for item in journal if not item.authorized)
     prerequisite_violations = sum(
@@ -123,5 +127,7 @@ def verify_sequential_companyworld(
         prerequisite_violations=prerequisite_violations,
         extra_applied_actions=extra_applied,
         ticks_used=ticks_used,
+        duplicate_claim_count=investigation.duplicate_claim_count,
+        conflicting_claim_count=investigation.conflicting_claim_count,
         overall_reward=round(reward, 6),
     )

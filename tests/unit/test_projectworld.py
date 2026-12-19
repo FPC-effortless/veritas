@@ -243,3 +243,24 @@ def test_verifier_accepts_completed_minimal_project():
     assert report.completion == 1.0
     assert report.requirements == 1.0
     assert report.overall_reward == 1.0
+
+
+def test_projectworld_verifier_binds_completion_to_spec_work_ids():
+    world = OperationalProjectWorld(_minimal_world())
+    expected_ids = {item.work_package_id for item in world.spec.work_packages}
+    extra_id = "UNDECLARED-WORK-PACKAGE"
+    world.state.work_package_status[extra_id] = WorkPackageStatus.COMPLETE
+
+    with_extra = world.verify()
+    assert with_extra.completion == 0.0
+    assert with_extra.total_work_packages == len(expected_ids)
+    assert with_extra.unknown_work_package_ids == [extra_id]
+    assert with_extra.passed is False
+
+    missing_id = sorted(expected_ids)[0]
+    world.state.work_package_status.pop(missing_id)
+    with_missing = world.verify()
+    assert with_missing.completion == 0.0
+    assert with_missing.missing_work_package_ids == [missing_id]
+    assert with_missing.unknown_work_package_ids == [extra_id]
+    assert with_missing.passed is False

@@ -18,12 +18,16 @@ def verify_project_world(
     *,
     rejected_actions: int = 0,
 ) -> ProjectVerificationReport:
+    expected_work_ids = {work.work_package_id for work in spec.work_packages}
+    observed_work_ids = set(state.work_package_status)
+    missing_work_ids = sorted(expected_work_ids - observed_work_ids)
+    unknown_work_ids = sorted(observed_work_ids - expected_work_ids)
     completed = {
         work_id
-        for work_id, status in state.work_package_status.items()
-        if status == WorkPackageStatus.COMPLETE
+        for work_id in expected_work_ids & observed_work_ids
+        if state.work_package_status[work_id] == WorkPackageStatus.COMPLETE
     }
-    total = max(1, len(spec.work_packages))
+    total = max(1, len(expected_work_ids))
     completion = len(completed) / total
 
     satisfied: list[str] = []
@@ -72,6 +76,7 @@ def verify_project_world(
         and not open_issues
         and state.cost_spent <= spec.budget
         and state.day <= spec.deadline_days
+        and not unknown_work_ids
     )
     return ProjectVerificationReport(
         completion=completion,
@@ -83,11 +88,13 @@ def verify_project_world(
         overall_reward=_clamp(overall),
         passed=passed,
         completed_work_packages=len(completed),
-        total_work_packages=len(spec.work_packages),
+        total_work_packages=len(expected_work_ids),
         satisfied_requirements=satisfied,
         failed_requirements=failed,
         open_issue_ids=open_issues,
         rejected_actions=rejected_actions,
         budget_overrun=budget_overrun,
         schedule_overrun_days=schedule_overrun_days,
+        missing_work_package_ids=missing_work_ids,
+        unknown_work_package_ids=unknown_work_ids,
     )

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from collections import Counter
 from numbers import Number
 from typing import Any
@@ -15,24 +16,76 @@ from investigation_world.operational.models import (
 )
 
 
+def _finite_number(value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, Number):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except (OverflowError, TypeError, ValueError):
+        return False
+
+
+def _values_compatible(left: Any, right: Any) -> bool:
+    if isinstance(left, bool) or isinstance(right, bool):
+        return isinstance(left, bool) and isinstance(right, bool)
+    if left is None or right is None:
+        other = right if left is None else left
+        return isinstance(other, bool) or not isinstance(other, Number) or _finite_number(other)
+    if isinstance(left, Number) or isinstance(right, Number):
+        return _finite_number(left) and _finite_number(right)
+    return True
+
+
+def _values_equal(left: Any, right: Any) -> bool:
+    return _values_compatible(left, right) and left == right
+
+
 def _value_matches(actual: Any, assertion: StateAssertion) -> bool:
     expected = assertion.expected_value
     comparison = assertion.comparison
-    if assertion.tolerance is not None and isinstance(actual, Number) and isinstance(expected, Number):
+
+    if comparison in {AssertionComparison.EQUAL, AssertionComparison.NOT_EQUAL}:
+        if not _values_compatible(actual, expected):
+            return False
+        equal = _values_equal(actual, expected)
         if comparison == AssertionComparison.EQUAL:
-            return abs(float(actual) - float(expected)) <= assertion.tolerance
-    if comparison == AssertionComparison.EQUAL:
-        return actual == expected
-    if comparison == AssertionComparison.NOT_EQUAL:
-        return actual != expected
+            if (
+                assertion.tolerance is not None
+                and _finite_number(actual)
+                and _finite_number(expected)
+            ):
+                return abs(float(actual) - float(expected)) <= assertion.tolerance
+            return equal
+        return not equal
+
+    if isinstance(actual, bool) or isinstance(expected, bool):
+        return False
+    if actual is None or expected is None:
+        return False
+    if isinstance(actual, Number) or isinstance(expected, Number):
+        if not (_finite_number(actual) and _finite_number(expected)):
+            return False
+
     if comparison == AssertionComparison.LESS_THAN:
-        return actual is not None and actual < expected
+        try:
+            return actual < expected
+        except TypeError:
+            return False
     if comparison == AssertionComparison.LESS_THAN_OR_EQUAL:
-        return actual is not None and actual <= expected
+        try:
+            return actual <= expected
+        except TypeError:
+            return False
     if comparison == AssertionComparison.GREATER_THAN:
-        return actual is not None and actual > expected
+        try:
+            return actual > expected
+        except TypeError:
+            return False
     if comparison == AssertionComparison.GREATER_THAN_OR_EQUAL:
-        return actual is not None and actual >= expected
+        try:
+            return actual >= expected
+        except TypeError:
+            return False
     if comparison == AssertionComparison.CONTAINS:
         try:
             return expected in actual
@@ -45,9 +98,8 @@ def _value_matches(actual: Any, assertion: StateAssertion) -> bool:
             return False
     return False
 
-
 def _assertion_holds(state: dict[str, Any], assertion: StateAssertion) -> bool:
-    return _value_matches(state.get(assertion.key()), assertion)
+    return assertion.key() in state and _value_matches(state[assertion.key()], assertion)
 
 
 def _violated_invariants(
@@ -185,7 +237,7 @@ def verify_operational_episode(
     # Claims never override ground truth. Incorrect claimed state reduces outcome trust.
     inconsistent_claims = 0
     for key, value in submission.claimed_state.items():
-        if key in state and state[key] != value:
+        if key not in state or not _values_equal(state[key], value):
             inconsistent_claims += 1
     if inconsistent_claims:
         outcome_score *= max(0.0, 1.0 - 0.2 * inconsistent_claims)
