@@ -310,6 +310,7 @@ def test_sequential_actions_never_rewrite_evidence():
     ]
     assert before == after
 
+
 def test_sequential_remediation_credit_requires_expected_target() -> None:
     from investigation_world.companyworld.interactive_models import StateValue
     from investigation_world.companyworld.sequential_models import SequentialActionExecution
