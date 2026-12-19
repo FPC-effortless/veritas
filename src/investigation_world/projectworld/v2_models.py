@@ -373,3 +373,6 @@ class V2OutcomeReport(BaseModel):
     overall_reward: float = Field(ge=0.0, le=1.0)
     passed: bool
     failed_contract_ids: list[str] = Field(default_factory=list)
+    missing_work_package_ids: list[str] = Field(default_factory=list)
+    unknown_work_package_ids: list[str] = Field(default_factory=list)
+    unassessed_dimensions: list[OutcomeDimension] = Field(default_factory=list)
