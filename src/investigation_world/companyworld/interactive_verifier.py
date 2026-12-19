@@ -10,7 +10,10 @@ from investigation_world.companyworld.verifier import values_equal, verify_compa
 from investigation_world.core.models import InvestigationResult
 
 
-def _matches_expected_action(execution: ActionExecution, episode: InteractiveCompanyWorldEpisode) -> bool:
+def _matches_expected_action(
+    execution: ActionExecution,
+    episode: InteractiveCompanyWorldEpisode,
+) -> bool:
     action = execution.action
     expected_parameters = episode.oracle.expected_action_parameters
     return (
