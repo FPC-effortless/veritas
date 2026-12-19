@@ -175,3 +175,41 @@ def test_outcome_contracts_are_independent_of_completion():
     assert authority_failure.technical == 1.0
     assert authority_failure.authority == 0.0
     assert authority_failure.passed is False
+
+
+def test_projectworld_v2_completion_uses_declared_work_package_universe():
+    world = _world(ProjectType.COMMERCIAL, seed=27)
+    expected_ids = {item.work_package_id for item in world.spec.work_packages}
+    for work_id in expected_ids:
+        world.state.work_status[work_id] = V2WorkStatus.COMPLETE
+
+    missing_id = sorted(expected_ids)[0]
+    world.state.work_status.pop(missing_id)
+    unknown_id = "UNDECLARED-WORK-PACKAGE"
+    world.state.work_status[unknown_id] = V2WorkStatus.COMPLETE
+
+    report = world.verify()
+
+    assert report.completion == pytest.approx((len(expected_ids) - 1) / len(expected_ids))
+    assert report.missing_work_package_ids == [missing_id]
+    assert report.unknown_work_package_ids == [unknown_id]
+    assert report.passed is False
+
+
+def test_projectworld_v2_missing_outcome_dimension_is_not_treated_as_pass():
+    from investigation_world.projectworld.v2_models import OutcomeDimension
+    from investigation_world.projectworld.v2_verifier import verify_project_world_v2
+
+    world = _world(ProjectType.COMMERCIAL, seed=28)
+    contracts = [
+        contract
+        for contract in world.spec.outcome_contracts
+        if contract.dimension != OutcomeDimension.SAFETY
+    ]
+    incomplete_spec = world.spec.model_copy(update={"outcome_contracts": contracts})
+
+    report = verify_project_world_v2(incomplete_spec, world.state)
+
+    assert report.safety == 0.0
+    assert report.unassessed_dimensions == [OutcomeDimension.SAFETY]
+    assert report.passed is False
