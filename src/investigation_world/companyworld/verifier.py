@@ -27,7 +27,7 @@ def _normalize(value: Any) -> Any:
     return value
 
 
-def valuesvalues_equal(left: Any, right: Any) -> bool:
+def values_equal(left: Any, right: Any) -> bool:
     """Compare evaluator values without conflating booleans, numbers, or nulls."""
 
     a = _normalize(left)
