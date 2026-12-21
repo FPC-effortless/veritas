@@ -200,6 +200,7 @@ def _normalise_findings(
     model_identity_sha256: str,
 ) -> dict[str, dict]:
     _fail(type(rows) is list, f"{key} must be a list")
+    _fail(len(rows) <= len(expected), f"{key} contains more rows than the declared panel")
     result: dict[str, dict] = {}
     fields = {
         key,
@@ -215,7 +216,10 @@ def _normalise_findings(
         _fail(identifier in expected, f"unexpected {key} identifier: {identifier}")
         _fail(identifier not in result, f"duplicate {key} identifier: {identifier}")
         status = item["status"]
-        _fail(status in _FINDING_STATUSES, f"invalid status for {identifier}")
+        _fail(
+            type(status) is str and status in _FINDING_STATUSES,
+            f"invalid status for {identifier}",
+        )
         _validate_evidence_fields(
             item,
             status=status,
@@ -277,14 +281,17 @@ def _causal(
     }
     item = _exact_keys(value, fields, "causal")
     status = item["status"]
-    _fail(status in _FINDING_STATUSES - {"NOT_APPLICABLE"}, "causal.status is invalid")
+    _fail(
+        type(status) is str and status in _FINDING_STATUSES - {"NOT_APPLICABLE"},
+        "causal.status is invalid",
+    )
     rationale = item["rationale"]
     if rationale is not None:
         _text(rationale, "causal.rationale", limit=1000)
 
     if status in ("SUPPORTED", "CONTRADICTED"):
         _fail(
-            item["claim_type"] in _CLAIM_TYPES,
+            type(item["claim_type"]) is str and item["claim_type"] in _CLAIM_TYPES,
             "causal.claim_type must distinguish observed effect, necessity or sufficiency",
         )
         _fail(
@@ -376,7 +383,10 @@ def _controllability(
     }
     item = _exact_keys(value, fields, "controllability")
     status = item["status"]
-    _fail(status in _FINDING_STATUSES - {"NOT_APPLICABLE"}, "controllability.status is invalid")
+    _fail(
+        type(status) is str and status in _FINDING_STATUSES - {"NOT_APPLICABLE"},
+        "controllability.status is invalid",
+    )
     repetitions = item["repetitions"]
     _fail(type(repetitions) is int and 0 <= repetitions <= 100000, "invalid repetition count")
     rationale = item["rationale"]
@@ -471,9 +481,16 @@ def assess(protocol: object) -> dict:
         expected=STAGES,
         model_identity_sha256=model_identity_sha256,
     )
+    _fail(
+        all(finding["status"] != "NOT_APPLICABLE" for finding in stages.values()),
+        "every mechanistic chain stage must be assessed",
+    )
     handoff_keys = tuple(f"{source}->{target}" for source, target in HANDOFFS)
     raw_handoffs = data["handoffs"]
-    _fail(type(raw_handoffs) is list, "handoffs must be a list")
+    _fail(
+        type(raw_handoffs) is list and len(raw_handoffs) <= len(HANDOFFS),
+        "handoffs must be a bounded list",
+    )
     handoff_rows = []
     for index, row in enumerate(raw_handoffs):
         item = _exact_keys(
@@ -489,7 +506,9 @@ def assess(protocol: object) -> dict:
             },
             f"handoffs[{index}]",
         )
-        key = f"{item['source']}->{item['target']}"
+        source = _text(item["source"], f"handoffs[{index}].source", limit=80)
+        target = _text(item["target"], f"handoffs[{index}].target", limit=80)
+        key = f"{source}->{target}"
         handoff_rows.append(
             {
                 "handoff": key,
@@ -515,6 +534,10 @@ def assess(protocol: object) -> dict:
         key="handoff",
         expected=handoff_keys,
         model_identity_sha256=model_identity_sha256,
+    )
+    _fail(
+        all(finding["status"] != "NOT_APPLICABLE" for finding in normalized_handoffs.values()),
+        "every adjacent chain handoff must be assessed",
     )
     handoffs = [
         {
