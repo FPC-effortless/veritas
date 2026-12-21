@@ -780,6 +780,7 @@ def assess(protocol: object) -> dict:
             ),
         },
         "scientific_qualification": "NOT_QUALIFIED",
+        "provenance_verification": "NOT_VERIFIED",
         "evidence_boundary": (
             "Evidence classes and receipt digests are caller-declared provenance. "
             "This report checks structure, exact identity binding and conservative "
