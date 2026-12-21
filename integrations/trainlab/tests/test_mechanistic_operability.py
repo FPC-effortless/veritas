@@ -2,12 +2,12 @@ import copy
 import unittest
 
 from trainlab.mechanistic_operability import (
+    assess,
     DIMENSIONS,
     HANDOFFS,
+    MechanisticOperabilityError,
     SCHEMA,
     STAGES,
-    MechanisticOperabilityError,
-    assess,
     verify_report,
 )
 
