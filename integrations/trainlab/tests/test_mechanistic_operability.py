@@ -9,9 +9,7 @@ operability = None
 
 def setUpModule():
     global operability
-
     import trainlab.mechanistic_operability as module
-
     operability = module
 
 
