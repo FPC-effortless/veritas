@@ -9,8 +9,10 @@ operability = None
 
 def setUpModule():
     global operability
-    import trainlab.mechanistic_operability as module
-    operability = module
+    operability = __import__(
+        "trainlab.mechanistic_operability",
+        fromlist=["mechanistic_operability"],
+    )
 
 
 IDENTITY = {
