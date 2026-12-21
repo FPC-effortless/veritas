@@ -209,6 +209,7 @@ def _normalise_findings(
     key: str,
     expected: tuple[str, ...],
     model_identity_sha256: str,
+    evaluation_identity_sha256: str,
 ) -> dict[str, dict]:
     _fail(type(rows) is list, f"{key} must be a list")
     _fail(len(rows) <= len(expected), f"{key} contains more rows than the declared panel")
@@ -542,6 +543,7 @@ def assess(protocol: object) -> dict:
                 "evidence_class",
                 "evidence_sha256",
                 "model_identity_sha256",
+                "evaluation_identity_sha256",
                 "rationale",
             },
             f"handoffs[{index}]",
@@ -568,6 +570,7 @@ def assess(protocol: object) -> dict:
                 "evidence_class": row["evidence_class"],
                 "evidence_sha256": row["evidence_sha256"],
                 "model_identity_sha256": row["model_identity_sha256"],
+                "evaluation_identity_sha256": row["evaluation_identity_sha256"],
                 "rationale": row["rationale"],
             }
             for row in handoff_rows
