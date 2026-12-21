@@ -1,9 +1,11 @@
 import copy
 import hashlib
+import importlib
 import json
 import unittest
 
-from trainlab import mechanistic_operability as operability
+
+operability = importlib.import_module("trainlab.mechanistic_operability")
 
 
 IDENTITY = {
