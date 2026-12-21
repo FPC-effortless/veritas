@@ -1,4 +1,6 @@
 import copy
+import hashlib
+import json
 import unittest
 
 import trainlab.mechanistic_operability as operability
@@ -17,9 +19,6 @@ IDENTITY = {
 
 
 def digest(value):
-    import hashlib
-    import json
-
     encoded = json.dumps(
         value,
         ensure_ascii=False,
