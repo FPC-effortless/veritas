@@ -437,7 +437,10 @@ def _controllability(
         "collateral_sha256",
     )
     if status in ("SUPPORTED", "CONTRADICTED"):
-        _fail(item["evidence_class"] in EVIDENCE_CLASSES, "controllability evidence class is invalid")
+        _fail(
+            item["evidence_class"] in EVIDENCE_CLASSES,
+            "controllability evidence class is invalid",
+        )
         _hash(item["evidence_sha256"], "controllability.evidence_sha256")
         _fail(
             item["model_identity_sha256"] == model_identity_sha256,
