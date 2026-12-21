@@ -4,15 +4,10 @@ import json
 import unittest
 
 
-operability = None
-
-
-def setUpModule():
-    global operability
-    operability = __import__(
-        "trainlab.mechanistic_operability",
-        fromlist=["mechanistic_operability"],
-    )
+operability = __import__(
+    "trainlab.mechanistic_operability",
+    fromlist=["assess"],
+)
 
 
 IDENTITY = {
