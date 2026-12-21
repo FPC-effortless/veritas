@@ -3,13 +3,10 @@ import hashlib
 import json
 import unittest
 
-
 operability = __import__(
     "trainlab.mechanistic_operability",
     fromlist=["assess"],
 )
-
-
 IDENTITY = {
     "model_id": "fixture-model-v1",
     "source_sha256": "1" * 64,
