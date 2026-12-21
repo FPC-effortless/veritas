@@ -71,10 +71,10 @@ def _canonical(value: object) -> bytes:
             sort_keys=True,
             separators=(",", ":"),
         ).encode("utf-8")
-        _fail(len(encoded) <= MAX_CANONICAL_BYTES, "evidence bundle exceeds the size budget")
-        return encoded
     except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
         raise MechanisticOperabilityError("evidence must be finite canonical JSON") from exc
+    _fail(len(encoded) <= MAX_CANONICAL_BYTES, "evidence bundle exceeds the size budget")
+    return encoded
 
 
 def _digest(value: object) -> str:
