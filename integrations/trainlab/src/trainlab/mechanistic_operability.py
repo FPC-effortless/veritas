@@ -263,7 +263,9 @@ def _normalise_findings(
             "evidence_sha256": item["evidence_sha256"],
             "model_identity_sha256": item["model_identity_sha256"],
             "evaluation_identity_sha256": item["evaluation_identity_sha256"],
-            "rationale_sha256": _digest(item["rationale"]) if item["rationale"] is not None else None,
+            "rationale_sha256": (
+                _digest(item["rationale"]) if item["rationale"] is not None else None
+            ),
         }
 
     for identifier in expected:
