@@ -205,11 +205,19 @@ role inputs are hashed into the report rather than copied into its public
 serialization; the report exposes only safe aliases, hashes and controlled
 status fields. Counts are inventory only, not percentages or an aggregate score.
 
+The overall verdict is a structural assessment over caller-declared evidence
+classes. `provenance_verification` is always `NOT_VERIFIED` in this module:
+valid-looking hashes and a declared native class do not authenticate an upstream
+execution receipt or prove that the model performed the named operation. Do not
+present `OPERABLE` as independently verified until a trusted native receipt
+verifier and replay boundary is available (tracked separately in
+NATIVE-OPERABILITY-ADAPTERS-001).
+
 verify_report(report) recomputes the report's content hash. It detects changes
 to the report after assessment, but a hash is not a digital signature, secure
 timestamp, receipt-authenticity check or independent replay. Preserve the
 original TrainLab receipts and verify them through their owning evidence
-contracts. The module always sets scientific_qualification to NOT_QUALIFIED.
+contracts. The module always sets scientific_qualification to NOT_QUALIFIED and provenance_verification to NOT_VERIFIED.
 
 ## Controlled experiment design
 
