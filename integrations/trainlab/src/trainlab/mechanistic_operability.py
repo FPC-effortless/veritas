@@ -50,6 +50,7 @@ _FINDING_STATUSES = frozenset(
 )
 _CLAIM_TYPES = frozenset(("OBSERVED_EFFECT", "NECESSITY", "SUFFICIENCY"))
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+MAX_CANONICAL_BYTES = 2 * 1024 * 1024
 
 
 class MechanisticOperabilityError(ValueError):
@@ -63,13 +64,15 @@ def _fail(condition: bool, message: str) -> None:
 
 def _canonical(value: object) -> bytes:
     try:
-        return json.dumps(
+        encoded = json.dumps(
             value,
             ensure_ascii=False,
             allow_nan=False,
             sort_keys=True,
             separators=(",", ":"),
         ).encode("utf-8")
+        _fail(len(encoded) <= MAX_CANONICAL_BYTES, "evidence bundle exceeds the size budget")
+        return encoded
     except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
         raise MechanisticOperabilityError("evidence must be finite canonical JSON") from exc
 
@@ -466,6 +469,8 @@ def _controllability(
         public_status = "CONTROLLABLE"
     elif status == "SUPPORTED":
         public_status = "NOT_DEMONSTRATED"
+    elif status == "CONTRADICTED":
+        public_status = "PROVISIONAL_CONTRADICTION"
     else:
         public_status = status
 
