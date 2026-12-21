@@ -145,11 +145,13 @@ def _validate_evidence_fields(
     *,
     status: str,
     model_identity_sha256: str,
+    evaluation_identity_sha256: str,
     name: str,
 ) -> None:
     evidence_class = item["evidence_class"]
     evidence_sha256 = item["evidence_sha256"]
     declared_identity = item["model_identity_sha256"]
+    declared_evaluation_identity = item["evaluation_identity_sha256"]
     rationale = item["rationale"]
 
     if evidence_class is not None:
@@ -162,6 +164,12 @@ def _validate_evidence_fields(
             declared_identity == model_identity_sha256,
             f"{name} refers to a different model/source/checkpoint identity",
         )
+    if declared_evaluation_identity is not None:
+        _hash(declared_evaluation_identity, f"{name}.evaluation_identity_sha256")
+        _fail(
+            declared_evaluation_identity == evaluation_identity_sha256,
+            f"{name} refers to a different dataset/evaluation-panel identity",
+        )
     if rationale is not None:
         _text(rationale, f"{name}.rationale", limit=1000)
 
@@ -169,15 +177,17 @@ def _validate_evidence_fields(
         _fail(
             evidence_class is not None
             and evidence_sha256 is not None
-            and declared_identity is not None,
-            f"{name} requires a class, evidence digest and matching model identity",
+            and declared_identity is not None
+            and declared_evaluation_identity is not None,
+            f"{name} requires evidence and matching model plus evaluation identities",
         )
     elif status in ("UNSUPPORTED", "NOT_APPLICABLE"):
         _fail(rationale is not None, f"{name} requires a rationale")
         _fail(
             evidence_class is None
             and evidence_sha256 is None
-            and declared_identity is None,
+            and declared_identity is None
+            and declared_evaluation_identity is None,
             f"{name} cannot attach positive evidence to {status}",
         )
     else:
@@ -185,6 +195,7 @@ def _validate_evidence_fields(
             evidence_class is not None,
             evidence_sha256 is not None,
             declared_identity is not None,
+            declared_evaluation_identity is not None,
         )
         _fail(
             len(set(supplied)) == 1,
@@ -208,6 +219,7 @@ def _normalise_findings(
         "evidence_class",
         "evidence_sha256",
         "model_identity_sha256",
+        "evaluation_identity_sha256",
         "rationale",
     }
     for index, row in enumerate(rows):
@@ -224,6 +236,7 @@ def _normalise_findings(
             item,
             status=status,
             model_identity_sha256=model_identity_sha256,
+            evaluation_identity_sha256=evaluation_identity_sha256,
             name=identifier,
         )
         result[identifier] = {
@@ -231,6 +244,7 @@ def _normalise_findings(
             "evidence_class": item["evidence_class"],
             "evidence_sha256": item["evidence_sha256"],
             "model_identity_sha256": item["model_identity_sha256"],
+            "evaluation_identity_sha256": item["evaluation_identity_sha256"],
             "rationale": item["rationale"],
         }
 
@@ -242,6 +256,7 @@ def _normalise_findings(
                 "evidence_class": None,
                 "evidence_sha256": None,
                 "model_identity_sha256": None,
+                "evaluation_identity_sha256": None,
                 "rationale": "No finding supplied.",
             },
         )
@@ -253,6 +268,7 @@ def _causal(
     *,
     mechanism_id: str,
     model_identity_sha256: str,
+    evaluation_identity_sha256: str,
 ) -> dict:
     if value is None:
         return {
@@ -261,7 +277,12 @@ def _causal(
             "claim_type": None,
             "evidence_class": None,
             "evidence_sha256": None,
+            "evaluation_identity_sha256": None,
+            "control_receipts": dict.fromkeys(
+                ("focal_outcome", "baseline", "targeted", "sham", "unrelated")
+            ),
             "native_supported": False,
+            "native_contradiction": False,
             "rationale": "No causal intervention evidence supplied.",
         }
 
@@ -272,6 +293,7 @@ def _causal(
         "evidence_class",
         "evidence_sha256",
         "model_identity_sha256",
+        "evaluation_identity_sha256",
         "focal_outcome_sha256",
         "baseline_sha256",
         "targeted_sha256",
@@ -304,6 +326,10 @@ def _causal(
             item["model_identity_sha256"] == model_identity_sha256,
             "causal evidence refers to a different model/source/checkpoint identity",
         )
+        _fail(
+            item["evaluation_identity_sha256"] == evaluation_identity_sha256,
+            "causal evidence refers to a different dataset/evaluation-panel identity",
+        )
         for field in (
             "focal_outcome_sha256",
             "baseline_sha256",
@@ -320,6 +346,7 @@ def _causal(
             "evidence_class",
             "evidence_sha256",
             "model_identity_sha256",
+            "evaluation_identity_sha256",
             "focal_outcome_sha256",
             "baseline_sha256",
             "targeted_sha256",
@@ -342,6 +369,7 @@ def _causal(
         "claim_type": item["claim_type"],
         "evidence_class": evidence_class,
         "evidence_sha256": item["evidence_sha256"],
+        "evaluation_identity_sha256": item["evaluation_identity_sha256"],
         "control_receipts": {
             key: item[f"{key}_sha256"]
             for key in ("focal_outcome", "baseline", "targeted", "sham", "unrelated")
@@ -356,6 +384,7 @@ def _controllability(
     value: object,
     *,
     model_identity_sha256: str,
+    evaluation_identity_sha256: str,
 ) -> dict:
     if value is None:
         return {
@@ -365,7 +394,10 @@ def _controllability(
             "repetitions": 0,
             "native_controlled": False,
             "evidence_sha256": None,
-            "controls": {},
+            "evaluation_identity_sha256": None,
+            "controls": dict.fromkeys(
+                ("repeatability", "selectivity", "reversibility", "collateral")
+            ),
             "rationale": "No controllability evidence supplied.",
         }
 
@@ -374,6 +406,7 @@ def _controllability(
         "evidence_class",
         "evidence_sha256",
         "model_identity_sha256",
+        "evaluation_identity_sha256",
         "repetitions",
         "repeatability_sha256",
         "selectivity_sha256",
@@ -406,6 +439,10 @@ def _controllability(
             item["model_identity_sha256"] == model_identity_sha256,
             "controllability evidence refers to a different model/source/checkpoint identity",
         )
+        _fail(
+            item["evaluation_identity_sha256"] == evaluation_identity_sha256,
+            "controllability evidence refers to a different dataset/evaluation-panel identity",
+        )
         for field in component_fields:
             _hash(item[field], f"controllability.{field}")
     else:
@@ -414,6 +451,7 @@ def _controllability(
             item["evidence_class"] is None
             and item["evidence_sha256"] is None
             and item["model_identity_sha256"] is None
+            and item["evaluation_identity_sha256"] is None
             and all(item[field] is None for field in component_fields),
             "controllability without a finding cannot attach evidence",
         )
@@ -437,6 +475,7 @@ def _controllability(
         "repetitions": repetitions,
         "native_controlled": public_status == "CONTROLLABLE",
         "evidence_sha256": item["evidence_sha256"],
+        "evaluation_identity_sha256": item["evaluation_identity_sha256"],
         "controls": {
             "repeatability": item["repeatability_sha256"],
             "selectivity": item["selectivity_sha256"],
@@ -480,6 +519,7 @@ def assess(protocol: object) -> dict:
         key="stage",
         expected=STAGES,
         model_identity_sha256=model_identity_sha256,
+        evaluation_identity_sha256=full_identity_sha256,
     )
     _fail(
         all(finding["status"] != "NOT_APPLICABLE" for finding in stages.values()),
@@ -516,6 +556,7 @@ def assess(protocol: object) -> dict:
                 "evidence_class": item["evidence_class"],
                 "evidence_sha256": item["evidence_sha256"],
                 "model_identity_sha256": item["model_identity_sha256"],
+                "evaluation_identity_sha256": item["evaluation_identity_sha256"],
                 "rationale": item["rationale"],
             }
         )
@@ -534,6 +575,7 @@ def assess(protocol: object) -> dict:
         key="handoff",
         expected=handoff_keys,
         model_identity_sha256=model_identity_sha256,
+        evaluation_identity_sha256=full_identity_sha256,
     )
     _fail(
         all(finding["status"] != "NOT_APPLICABLE" for finding in normalized_handoffs.values()),
@@ -553,15 +595,18 @@ def assess(protocol: object) -> dict:
         key="dimension",
         expected=DIMENSIONS,
         model_identity_sha256=model_identity_sha256,
+        evaluation_identity_sha256=full_identity_sha256,
     )
     causal = _causal(
         data["causal"],
         mechanism_id=mechanism["id"],
         model_identity_sha256=model_identity_sha256,
+        evaluation_identity_sha256=full_identity_sha256,
     )
     controllability = _controllability(
         data["controllability"],
         model_identity_sha256=model_identity_sha256,
+        evaluation_identity_sha256=full_identity_sha256,
     )
 
     required_findings = (
@@ -641,6 +686,7 @@ def assess(protocol: object) -> dict:
         "status": overall,
         "identity": identity,
         "identity_sha256": full_identity_sha256,
+        "evaluation_identity_sha256": full_identity_sha256,
         "model_identity_sha256": model_identity_sha256,
         "mechanism": mechanism,
         "stages": [
