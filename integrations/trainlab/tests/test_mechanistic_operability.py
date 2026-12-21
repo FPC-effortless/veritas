@@ -322,6 +322,28 @@ class MechanisticOperabilityTests(unittest.TestCase):
         with self.assertRaises(operability.MechanisticOperabilityError):
             operability.assess(data)
 
+    def test_public_report_hashes_free_text_and_requires_safe_aliases(self):
+        data = protocol()
+        private_reason = "PRIVATE ANSWER: the hidden target is blue."
+        data["dimensions"][0].update(
+            status="UNSUPPORTED",
+            evidence_class=None,
+            evidence_sha256=None,
+            model_identity_sha256=None,
+            evaluation_identity_sha256=None,
+            rationale=private_reason,
+        )
+        report = operability.assess(data)
+        self.assertNotIn(private_reason, repr(report))
+        self.assertNotIn(data["mechanism"]["intended_role"], repr(report))
+        self.assertIn("intended_role_sha256", report["mechanism"])
+        self.assertIsNotNone(report["dimensions"][0]["rationale_sha256"])
+
+        data = protocol()
+        data["identity"]["model_id"] = "private/checkpoint/path"
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
+
     def test_wrong_schema_is_rejected(self):
         data = protocol()
         data["schema"] = "trainlab.some-other-schema.v1"
