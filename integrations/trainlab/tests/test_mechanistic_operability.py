@@ -38,6 +38,8 @@ def digest(value):
     return hashlib.sha256(encoded).hexdigest()
 
 
+EVALUATION_IDENTITY_SHA256 = digest(IDENTITY)
+
 MODEL_IDENTITY_SHA256 = digest(
     {
         key: IDENTITY[key]
@@ -61,6 +63,9 @@ def finding(kind, name, *, status="SUPPORTED", evidence_class="NATIVE_CONTROLLED
         "model_identity_sha256": (
             MODEL_IDENTITY_SHA256 if status in ("SUPPORTED", "CONTRADICTED") else None
         ),
+        "evaluation_identity_sha256": (
+            EVALUATION_IDENTITY_SHA256 if status in ("SUPPORTED", "CONTRADICTED") else None
+        ),
         "rationale": (
             "Declared fixture finding."
             if status in ("UNSUPPORTED", "NOT_APPLICABLE")
@@ -78,6 +83,7 @@ def causal(*, status="SUPPORTED", evidence_class="NATIVE_CONTROLLED_EXECUTION"):
         "evidence_class": evidence_class if supported else None,
         "evidence_sha256": "b" * 64 if supported else None,
         "model_identity_sha256": MODEL_IDENTITY_SHA256 if supported else None,
+        "evaluation_identity_sha256": EVALUATION_IDENTITY_SHA256 if supported else None,
         "focal_outcome_sha256": "c" * 64 if supported else None,
         "baseline_sha256": "d" * 64 if supported else None,
         "targeted_sha256": "e" * 64 if supported else None,
@@ -99,6 +105,7 @@ def controllability(
         "evidence_class": evidence_class if supported else None,
         "evidence_sha256": "7" * 64 if supported else None,
         "model_identity_sha256": MODEL_IDENTITY_SHA256 if supported else None,
+        "evaluation_identity_sha256": EVALUATION_IDENTITY_SHA256 if supported else None,
         "repetitions": repetitions,
         "repeatability_sha256": "8" * 64 if supported else None,
         "selectivity_sha256": "9" * 64 if supported else None,
@@ -126,6 +133,7 @@ def protocol():
                 "evidence_class": "NATIVE_CONTROLLED_EXECUTION",
                 "evidence_sha256": "c" * 64,
                 "model_identity_sha256": MODEL_IDENTITY_SHA256,
+                "evaluation_identity_sha256": EVALUATION_IDENTITY_SHA256,
                 "rationale": None,
             }
             for source, target in HANDOFFS
@@ -199,6 +207,12 @@ class MechanisticOperabilityTests(unittest.TestCase):
         with self.assertRaises(MechanisticOperabilityError):
             assess(data)
 
+    def test_causal_receipt_must_bind_the_same_evaluation_panel(self):
+        data = protocol()
+        data["causal"]["evaluation_identity_sha256"] = "f" * 64
+        with self.assertRaises(MechanisticOperabilityError):
+            assess(data)
+
     def test_controllability_requires_repeated_native_interventions(self):
         data = protocol()
         data["controllability"]["repetitions"] = 1
@@ -232,6 +246,7 @@ class MechanisticOperabilityTests(unittest.TestCase):
             evidence_class=None,
             evidence_sha256=None,
             model_identity_sha256=None,
+            evaluation_identity_sha256=None,
             rationale=None,
         )
         with self.assertRaises(MechanisticOperabilityError):
@@ -248,13 +263,14 @@ class MechanisticOperabilityTests(unittest.TestCase):
 
     def test_all_unsupported_is_reported_as_unsupported(self):
         data = protocol()
-        for collection, key in (("stages", "stage"), ("dimensions", "dimension")):
+        for collection in ("stages", "dimensions"):
             for row in data[collection]:
                 row.update(
                     status="UNSUPPORTED",
                     evidence_class=None,
                     evidence_sha256=None,
                     model_identity_sha256=None,
+                    evaluation_identity_sha256=None,
                     rationale="The adapter does not expose this observation.",
                 )
         for row in data["handoffs"]:
@@ -263,6 +279,7 @@ class MechanisticOperabilityTests(unittest.TestCase):
                 evidence_class=None,
                 evidence_sha256=None,
                 model_identity_sha256=None,
+                evaluation_identity_sha256=None,
                 rationale="The adapter does not expose this handoff.",
             )
         data["causal"] = causal(status="UNKNOWN")
@@ -273,6 +290,12 @@ class MechanisticOperabilityTests(unittest.TestCase):
         report = assess(protocol())
         report["stages"][0]["status"] = "CONTRADICTED"
         self.assertFalse(verify_report(report))
+
+    def test_invalid_status_type_is_rejected_cleanly(self):
+        data = protocol()
+        data["stages"][0]["status"] = []
+        with self.assertRaises(MechanisticOperabilityError):
+            assess(data)
 
     def test_raw_activation_or_answer_payload_is_rejected(self):
         data = protocol()
