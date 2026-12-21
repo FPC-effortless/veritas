@@ -3,7 +3,7 @@ import hashlib
 import json
 import unittest
 
-import trainlab.mechanistic_operability as operability
+from trainlab import mechanistic_operability as operability
 
 
 IDENTITY = {
