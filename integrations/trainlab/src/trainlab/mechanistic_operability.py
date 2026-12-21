@@ -356,6 +356,16 @@ def _causal(
             "unrelated_sha256",
         ):
             _hash(item[field], f"causal.{field}")
+        intervention_receipts = (
+            item["baseline_sha256"],
+            item["targeted_sha256"],
+            item["sham_sha256"],
+            item["unrelated_sha256"],
+        )
+        _fail(
+            len(set(intervention_receipts)) == len(intervention_receipts),
+            "causal baseline, target, sham and unrelated receipts must be distinct",
+        )
     else:
         _fail(rationale is not None, "causal UNKNOWN/UNSUPPORTED finding requires rationale")
         for field in (
