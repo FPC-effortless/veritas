@@ -3,7 +3,16 @@ import hashlib
 import json
 import unittest
 
-from trainlab import mechanistic_operability
+
+operability = None
+
+
+def setUpModule():
+    global operability
+
+    import trainlab.mechanistic_operability as module
+
+    operability = module
 
 
 IDENTITY = {
@@ -108,14 +117,14 @@ def controllability(
 
 def protocol():
     return {
-        "schema": mechanistic_operability.SCHEMA,
+        "schema": operability.SCHEMA,
         "protocol_version": "1",
         "identity": copy.deepcopy(IDENTITY),
         "mechanism": {
             "id": "persistent-memory",
             "intended_role": "Preserve and supply task-relevant facts to answer generation.",
         },
-        "stages": [finding("stage", stage) for stage in mechanistic_operability.STAGES],
+        "stages": [finding("stage", stage) for stage in operability.STAGES],
         "handoffs": [
             {
                 "source": source,
@@ -127,11 +136,11 @@ def protocol():
                 "evaluation_identity_sha256": EVALUATION_IDENTITY_SHA256,
                 "rationale": None,
             }
-            for source, target in mechanistic_operability.HANDOFFS
+            for source, target in operability.HANDOFFS
         ],
         "dimensions": [
             finding("dimension", dimension)
-            for dimension in mechanistic_operability.DIMENSIONS
+            for dimension in operability.DIMENSIONS
         ],
         "causal": causal(),
         "controllability": controllability(),
@@ -140,14 +149,14 @@ def protocol():
 
 class MechanisticOperabilityTests(unittest.TestCase):
     def test_complete_native_chain_and_all_dimensions_are_operable(self):
-        report = mechanistic_operability.assess(protocol())
+        report = operability.assess(protocol())
         self.assertEqual(report["status"], "OPERABLE")
         self.assertEqual(report["scientific_qualification"], "NOT_QUALIFIED")
         self.assertEqual(report["coverage"]["stages_native_established"], 7)
         self.assertEqual(report["coverage"]["handoffs_native_established"], 6)
         self.assertEqual(report["coverage"]["dimensions_native_established"], 8)
         self.assertEqual(report["controllability"]["status"], "CONTROLLABLE")
-        self.assertTrue(mechanistic_operability.verify_report(report))
+        self.assertTrue(operability.verify_report(report))
 
     def test_constructed_controls_cannot_establish_native_operability(self):
         data = protocol()
@@ -159,7 +168,7 @@ class MechanisticOperabilityTests(unittest.TestCase):
         data["causal"]["evidence_class"] = "CONSTRUCTED_CONTROL"
         data["controllability"]["evidence_class"] = "CONSTRUCTED_CONTROL"
 
-        report = mechanistic_operability.assess(data)
+        report = operability.assess(data)
         self.assertEqual(report["status"], "INCONCLUSIVE")
         self.assertEqual(report["causal"]["status"], "PROVISIONAL")
         self.assertEqual(report["controllability"]["status"], "NOT_DEMONSTRATED")
@@ -168,7 +177,7 @@ class MechanisticOperabilityTests(unittest.TestCase):
     def test_native_counterevidence_fails_the_weakest_link(self):
         data = protocol()
         data["stages"][3]["status"] = "CONTRADICTED"
-        report = mechanistic_operability.assess(data)
+        report = operability.assess(data)
         self.assertEqual(report["status"], "NOT_OPERABLE")
         self.assertEqual(report["native_contradictions"], ["stage:retention"])
         self.assertIn("NATIVE_COUNTEREVIDENCE", report["falsifiers"])
@@ -181,7 +190,7 @@ class MechanisticOperabilityTests(unittest.TestCase):
             for row in data["handoffs"]
             if not (row["source"] == "retention" and row["target"] == "retrieval")
         ]
-        report = mechanistic_operability.assess(data)
+        report = operability.assess(data)
         self.assertEqual(report["status"], "PARTIAL")
         self.assertEqual(report["coverage"]["stages_native_established"], 6)
         self.assertEqual(report["coverage"]["handoffs_native_established"], 5)
@@ -192,38 +201,38 @@ class MechanisticOperabilityTests(unittest.TestCase):
     def test_native_causal_claim_requires_all_four_control_receipts(self):
         data = protocol()
         data["causal"]["sham_sha256"] = None
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
     def test_causal_control_arms_must_have_distinct_receipts(self):
         data = protocol()
         data["causal"]["sham_sha256"] = data["causal"]["baseline_sha256"]
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
     def test_causal_receipt_must_bind_the_same_model_checkpoint(self):
         data = protocol()
         data["causal"]["model_identity_sha256"] = "f" * 64
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
     def test_causal_receipt_must_bind_the_same_evaluation_panel(self):
         data = protocol()
         data["causal"]["evaluation_identity_sha256"] = "f" * 64
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
     def test_controllability_requires_repeated_native_interventions(self):
         data = protocol()
         data["controllability"]["repetitions"] = 1
-        report = mechanistic_operability.assess(data)
+        report = operability.assess(data)
         self.assertEqual(report["status"], "OPERABLE")
         self.assertEqual(report["controllability"]["status"], "NOT_DEMONSTRATED")
 
     def test_controllability_reports_native_counterevidence_separately(self):
         data = protocol()
         data["controllability"]["status"] = "CONTRADICTED"
-        report = mechanistic_operability.assess(data)
+        report = operability.assess(data)
         self.assertEqual(report["status"], "OPERABLE")
         self.assertEqual(report["controllability"]["status"], "NOT_CONTROLLABLE")
 
@@ -232,7 +241,7 @@ class MechanisticOperabilityTests(unittest.TestCase):
         data["dimensions"] = [
             row for row in data["dimensions"] if row["dimension"] != "semantic"
         ]
-        report = mechanistic_operability.assess(data)
+        report = operability.assess(data)
         semantic = next(row for row in report["dimensions"] if row["dimension"] == "semantic")
         self.assertEqual(semantic["status"], "UNKNOWN")
         self.assertFalse(semantic["native_established"])
@@ -249,10 +258,10 @@ class MechanisticOperabilityTests(unittest.TestCase):
             evaluation_identity_sha256=None,
             rationale=None,
         )
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
         row["rationale"] = "This dimension is outside the declared mechanism scope."
-        report = mechanistic_operability.assess(data)
+        report = operability.assess(data)
         self.assertEqual(report["status"], "PARTIAL")
 
     def test_chain_stages_and_handoffs_cannot_be_not_applicable(self):
@@ -266,8 +275,8 @@ class MechanisticOperabilityTests(unittest.TestCase):
             evaluation_identity_sha256=None,
             rationale="Perception is outside the adapter scope.",
         )
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
         data = protocol()
         handoff = data["handoffs"][0]
@@ -279,14 +288,14 @@ class MechanisticOperabilityTests(unittest.TestCase):
             evaluation_identity_sha256=None,
             rationale="The handoff is outside the adapter scope.",
         )
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
     def test_duplicate_findings_are_rejected(self):
         data = protocol()
         data["stages"].append(copy.deepcopy(data["stages"][0]))
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
     def test_all_unsupported_is_reported_as_unsupported(self):
         data = protocol()
@@ -310,25 +319,25 @@ class MechanisticOperabilityTests(unittest.TestCase):
                 rationale="The adapter does not expose this handoff.",
             )
         data["causal"] = causal(status="UNKNOWN")
-        report = mechanistic_operability.assess(data)
+        report = operability.assess(data)
         self.assertEqual(report["status"], "UNSUPPORTED")
 
     def test_report_digest_detects_post_assessment_mutation(self):
-        report = mechanistic_operability.assess(protocol())
+        report = operability.assess(protocol())
         report["stages"][0]["status"] = "CONTRADICTED"
-        self.assertFalse(mechanistic_operability.verify_report(report))
+        self.assertFalse(operability.verify_report(report))
 
     def test_invalid_status_type_is_rejected_cleanly(self):
         data = protocol()
         data["stages"][0]["status"] = []
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
     def test_raw_activation_or_answer_payload_is_rejected(self):
         data = protocol()
         data["stages"][0]["activation_tensor"] = [1.0, 2.0]
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
     def test_public_report_hashes_free_text_and_requires_safe_aliases(self):
         data = protocol()
@@ -341,7 +350,7 @@ class MechanisticOperabilityTests(unittest.TestCase):
             evaluation_identity_sha256=None,
             rationale=private_reason,
         )
-        report = mechanistic_operability.assess(data)
+        report = operability.assess(data)
         self.assertNotIn(private_reason, repr(report))
         self.assertNotIn(data["mechanism"]["intended_role"], repr(report))
         self.assertIn("intended_role_sha256", report["mechanism"])
@@ -349,14 +358,14 @@ class MechanisticOperabilityTests(unittest.TestCase):
 
         data = protocol()
         data["identity"]["model_id"] = "private/checkpoint/path"
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
     def test_wrong_schema_is_rejected(self):
         data = protocol()
         data["schema"] = "trainlab.some-other-schema.v1"
-        with self.assertRaises(mechanistic_operability.MechanisticOperabilityError):
-            mechanistic_operability.assess(data)
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
 
 
 if __name__ == "__main__":
