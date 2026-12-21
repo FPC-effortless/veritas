@@ -3,7 +3,6 @@ import unittest
 
 from trainlab.mechanistic_operability import (
     DIMENSIONS,
-    EVIDENCE_CLASSES,
     HANDOFFS,
     SCHEMA,
     STAGES,
