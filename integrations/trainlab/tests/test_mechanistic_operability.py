@@ -152,6 +152,7 @@ class MechanisticOperabilityTests(unittest.TestCase):
         report = operability.assess(protocol())
         self.assertEqual(report["status"], "OPERABLE")
         self.assertEqual(report["scientific_qualification"], "NOT_QUALIFIED")
+        self.assertEqual(report["provenance_verification"], "NOT_VERIFIED")
         self.assertEqual(report["coverage"]["stages_native_established"], 7)
         self.assertEqual(report["coverage"]["handoffs_native_established"], 6)
         self.assertEqual(report["coverage"]["dimensions_native_established"], 8)
@@ -321,6 +322,18 @@ class MechanisticOperabilityTests(unittest.TestCase):
         data["causal"] = causal(status="UNKNOWN")
         report = operability.assess(data)
         self.assertEqual(report["status"], "UNSUPPORTED")
+
+    def test_report_and_input_hashes_are_deterministic_and_bind_evidence(self):
+        first = operability.assess(protocol())
+        repeated = operability.assess(protocol())
+        self.assertEqual(first["input_sha256"], repeated["input_sha256"])
+        self.assertEqual(first["report_sha256"], repeated["report_sha256"])
+
+        changed = protocol()
+        changed["stages"][0]["evidence_sha256"] = "d" * 64
+        altered = operability.assess(changed)
+        self.assertNotEqual(first["input_sha256"], altered["input_sha256"])
+        self.assertNotEqual(first["report_sha256"], altered["report_sha256"])
 
     def test_report_digest_detects_post_assessment_mutation(self):
         report = operability.assess(protocol())
