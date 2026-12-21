@@ -193,6 +193,12 @@ class MechanisticOperabilityTests(unittest.TestCase):
         with self.assertRaises(operability.MechanisticOperabilityError):
             operability.assess(data)
 
+    def test_causal_control_arms_must_have_distinct_receipts(self):
+        data = protocol()
+        data["causal"]["sham_sha256"] = data["causal"]["baseline_sha256"]
+        with self.assertRaises(operability.MechanisticOperabilityError):
+            operability.assess(data)
+
     def test_causal_receipt_must_bind_the_same_model_checkpoint(self):
         data = protocol()
         data["causal"]["model_identity_sha256"] = "f" * 64
