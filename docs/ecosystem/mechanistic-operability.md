@@ -94,11 +94,14 @@ The identity object has:
 - panel_sha256: digest of the ordered, frozen evaluation panel;
 - precision: the declared numerical precision.
 
-All six digest fields must be lowercase 64-character SHA-256 values. The module
-derives model_identity_sha256 from model/source/configuration/checkpoint/
-adapter identity. Each positive or contradictory finding must refer to that
-exact digest. Dataset and ordered-panel identity are separately included in
-the full evaluation identity and in the input hash.
+The model ID, mechanism ID and protocol/precision tokens are restricted to
+short safe aliases/tokens; they must not contain customer IDs, checkpoint paths
+or other private identifiers. All six digest fields must be lowercase
+64-character SHA-256 values. The module derives model_identity_sha256 from
+model/source/configuration/checkpoint/adapter identity. Each positive or
+contradictory finding must refer to that exact digest. Dataset and ordered-panel
+identity are separately included in the full evaluation identity and in the
+input hash.
 
 ### Stage, handoff and dimension findings
 
@@ -197,8 +200,10 @@ The overall verdict is deliberately weakest-link:
 | UNSUPPORTED | The required stage/handoff/dimension surface is explicitly unsupported and no native evidence is available. |
 
 The report includes individual findings, missing gaps, native contradictions,
-evidence references and count-based coverage. Counts are inventory only, not
-percentages or an aggregate score.
+evidence references and count-based coverage. Free-text rationale and intended
+role inputs are hashed into the report rather than copied into its public
+serialization; the report exposes only safe aliases, hashes and controlled
+status fields. Counts are inventory only, not percentages or an aggregate score.
 
 verify_report(report) recomputes the report's content hash. It detects changes
 to the report after assessment, but a hash is not a digital signature, secure
