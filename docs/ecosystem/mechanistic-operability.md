@@ -128,9 +128,10 @@ NOT_APPLICABLE. Evidence classes are:
 - INDEPENDENTLY_REPLAYED_NATIVE_EXECUTION — the native evidence was replayed
   independently against the same pinned identities.
 
-Positive and contradictory findings require an evidence digest, evidence class
-and exact model-identity digest. UNKNOWN can be supplied with no evidence or a
-complete evidence reference. UNSUPPORTED and NOT_APPLICABLE require a rationale
+Positive and contradictory findings require an evidence digest, evidence class,
+exact model-identity digest and evaluation_identity_sha256 equal to the digest of
+the full model/dataset/ordered-panel identity. UNKNOWN can be supplied with no
+evidence or a complete evidence reference. UNSUPPORTED and NOT_APPLICABLE require a rationale
 and cannot carry positive evidence. Missing rows are filled with UNKNOWN.
 
 Only native controlled or independently replayed native evidence can establish
