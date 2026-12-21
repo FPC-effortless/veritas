@@ -129,7 +129,10 @@ def protocol():
             }
             for source, target in trainlab.mechanistic_operability.HANDOFFS
         ],
-        "dimensions": [finding("dimension", dimension) for dimension in trainlab.mechanistic_operability.DIMENSIONS],
+        "dimensions": [
+            finding("dimension", dimension)
+            for dimension in trainlab.mechanistic_operability.DIMENSIONS
+        ],
         "causal": causal(),
         "controllability": controllability(),
     }
