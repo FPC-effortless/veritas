@@ -110,6 +110,7 @@ A stage finding has this shape:
       "evidence_class": "NATIVE_CONTROLLED_EXECUTION",
       "evidence_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "model_identity_sha256": "<derived exact model identity digest>",
+      "evaluation_identity_sha256": "<digest of full model/dataset/panel identity>",
       "rationale": null
     }
 
@@ -146,7 +147,8 @@ cannot contribute to an OPERABLE verdict.
 The causal object distinguishes OBSERVED_EFFECT, NECESSITY and SUFFICIENCY
 claims. A supported or contradicted record must bind:
 
-- the targeted mechanism ID and exact model-identity digest;
+- the targeted mechanism ID, exact model-identity digest and full
+  evaluation_identity_sha256;
 - a focal-outcome digest;
 - baseline and targeted-intervention digests;
 - sham and unrelated-control digests;
