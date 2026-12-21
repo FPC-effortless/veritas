@@ -255,6 +255,33 @@ class MechanisticOperabilityTests(unittest.TestCase):
         report = assess(data)
         self.assertEqual(report["status"], "PARTIAL")
 
+    def test_chain_stages_and_handoffs_cannot_be_not_applicable(self):
+        data = protocol()
+        stage = data["stages"][0]
+        stage.update(
+            status="NOT_APPLICABLE",
+            evidence_class=None,
+            evidence_sha256=None,
+            model_identity_sha256=None,
+            evaluation_identity_sha256=None,
+            rationale="Perception is outside the adapter scope.",
+        )
+        with self.assertRaises(MechanisticOperabilityError):
+            assess(data)
+
+        data = protocol()
+        handoff = data["handoffs"][0]
+        handoff.update(
+            status="NOT_APPLICABLE",
+            evidence_class=None,
+            evidence_sha256=None,
+            model_identity_sha256=None,
+            evaluation_identity_sha256=None,
+            rationale="The handoff is outside the adapter scope.",
+        )
+        with self.assertRaises(MechanisticOperabilityError):
+            assess(data)
+
     def test_duplicate_findings_are_rejected(self):
         data = protocol()
         data["stages"].append(copy.deepcopy(data["stages"][0]))
