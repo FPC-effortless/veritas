@@ -50,6 +50,8 @@ _FINDING_STATUSES = frozenset(
 )
 _CLAIM_TYPES = frozenset(("OBSERVED_EFFECT", "NECESSITY", "SUFFICIENCY"))
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+_SAFE_ALIAS = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+_SAFE_TOKEN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 MAX_CANONICAL_BYTES = 2 * 1024 * 1024
 
 
@@ -93,6 +95,18 @@ def _text(value: object, name: str, *, limit: int = 256) -> str:
     return value.strip()
 
 
+def _safe_alias(value: object, name: str) -> str:
+    clean = _text(value, name, limit=80)
+    _fail(_SAFE_ALIAS.fullmatch(clean) is not None, f"{name} must be a safe alias")
+    return clean
+
+
+def _safe_token(value: object, name: str, *, limit: int = 80) -> str:
+    clean = _text(value, name, limit=limit)
+    _fail(_SAFE_TOKEN.fullmatch(clean) is not None, f"{name} must be a safe token")
+    return clean
+
+
 def _hash(value: object, name: str) -> str:
     _fail(_is_sha256(value), f"{name} must be a lowercase SHA-256 digest")
     return value
@@ -117,7 +131,7 @@ def _identity(value: object) -> tuple[dict, str, str]:
     }
     identity = _exact_keys(value, fields, "identity")
     clean = {
-        "model_id": _text(identity["model_id"], "identity.model_id"),
+        "model_id": _safe_alias(identity["model_id"], "identity.model_id"),
         "source_sha256": _hash(identity["source_sha256"], "identity.source_sha256"),
         "configuration_sha256": _hash(
             identity["configuration_sha256"], "identity.configuration_sha256"
@@ -128,7 +142,7 @@ def _identity(value: object) -> tuple[dict, str, str]:
         "adapter_sha256": _hash(identity["adapter_sha256"], "identity.adapter_sha256"),
         "dataset_sha256": _hash(identity["dataset_sha256"], "identity.dataset_sha256"),
         "panel_sha256": _hash(identity["panel_sha256"], "identity.panel_sha256"),
-        "precision": _text(identity["precision"], "identity.precision", limit=80),
+        "precision": _safe_token(identity["precision"], "identity.precision"),
     }
     model_identity = {
         key: clean[key]
@@ -249,7 +263,7 @@ def _normalise_findings(
             "evidence_sha256": item["evidence_sha256"],
             "model_identity_sha256": item["model_identity_sha256"],
             "evaluation_identity_sha256": item["evaluation_identity_sha256"],
-            "rationale": item["rationale"],
+            "rationale_sha256": _digest(item["rationale"]) if item["rationale"] is not None else None,
         }
 
     for identifier in expected:
@@ -261,7 +275,7 @@ def _normalise_findings(
                 "evidence_sha256": None,
                 "model_identity_sha256": None,
                 "evaluation_identity_sha256": None,
-                "rationale": "No finding supplied.",
+                "rationale_sha256": _digest("No finding supplied."),
             },
         )
     return result
@@ -287,7 +301,7 @@ def _causal(
             ),
             "native_supported": False,
             "native_contradiction": False,
-            "rationale": "No causal intervention evidence supplied.",
+            "rationale_sha256": _digest("No causal intervention evidence supplied."),
         }
 
     fields = {
@@ -380,7 +394,7 @@ def _causal(
         },
         "native_supported": native and status == "SUPPORTED",
         "native_contradiction": native and status == "CONTRADICTED",
-        "rationale": rationale,
+        "rationale_sha256": _digest(rationale) if rationale is not None else None,
     }
 
 
@@ -402,7 +416,7 @@ def _controllability(
             "controls": dict.fromkeys(
                 ("repeatability", "selectivity", "reversibility", "collateral")
             ),
-            "rationale": "No controllability evidence supplied.",
+            "rationale_sha256": _digest("No controllability evidence supplied."),
         }
 
     fields = {
@@ -491,7 +505,7 @@ def _controllability(
             "reversibility": item["reversibility_sha256"],
             "collateral": item["collateral_sha256"],
         },
-        "rationale": rationale,
+        "rationale_sha256": _digest(rationale) if rationale is not None else None,
     }
 
 
@@ -514,13 +528,15 @@ def assess(protocol: object) -> dict:
     }
     data = _exact_keys(protocol, fields, "protocol")
     _fail(data["schema"] == SCHEMA, "unsupported mechanistic-operability schema")
-    protocol_version = _text(data["protocol_version"], "protocol_version", limit=40)
+    protocol_version = _safe_token(data["protocol_version"], "protocol_version", limit=40)
 
     identity, model_identity_sha256, full_identity_sha256 = _identity(data["identity"])
     mechanism = _exact_keys(data["mechanism"], {"id", "intended_role"}, "mechanism")
     mechanism = {
-        "id": _text(mechanism["id"], "mechanism.id", limit=100),
-        "intended_role": _text(mechanism["intended_role"], "mechanism.intended_role", limit=1000),
+        "id": _safe_alias(mechanism["id"], "mechanism.id"),
+        "intended_role_sha256": _digest(
+            _text(mechanism["intended_role"], "mechanism.intended_role", limit=1000)
+        ),
     }
 
     stages = _normalise_findings(
