@@ -32,6 +32,20 @@ class FrontierBootstrapTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             frontier.validate(candidate, self.historic)
 
+    def test_missing_nonhistoric_lane_fails(self):
+        candidate = copy.deepcopy(self.manifest)
+        candidate["lanes"] = [x for x in candidate["lanes"] if x["id"] != "TAC_CORE"]
+        with self.assertRaisesRegex(ValueError, "roster mismatch"):
+            frontier.validate(candidate, self.historic)
+
+    def test_unexpected_lane_fails(self):
+        candidate = copy.deepcopy(self.manifest)
+        extra = copy.deepcopy(candidate["lanes"][0])
+        extra["id"] = "UNREGISTERED_LANE"
+        candidate["lanes"].append(extra)
+        with self.assertRaisesRegex(ValueError, "roster mismatch"):
+            frontier.validate(candidate, self.historic)
+
     def test_missing_historic_lane_fails(self):
         candidate = copy.deepcopy(self.manifest)
         candidate["lanes"] = [x for x in candidate["lanes"] if x["id"] != "PSN"]
