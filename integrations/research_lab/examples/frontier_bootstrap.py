@@ -46,10 +46,6 @@ def validate(manifest, historic):
     ids = [lane["id"] for lane in lanes]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate lane ID")
-    if set(ids) != EXPECTED_LANES:
-        missing = sorted(EXPECTED_LANES - set(ids))
-        unexpected = sorted(set(ids) - EXPECTED_LANES)
-        raise ValueError("frontier lane roster mismatch; missing=" + repr(missing) + ", unexpected=" + repr(unexpected))
     if len(set(x["id"] for x in manifest["benchmarks"])) != len(manifest["benchmarks"]):
         raise ValueError("duplicate benchmark ID")
     if set(ARCHPAR_IDS) != {x["id"] for x in historic["lanes"]}:
@@ -57,6 +53,10 @@ def validate(manifest, historic):
     missing = set(ARCHPAR_IDS.values()) - set(ids)
     if missing:
         raise ValueError("missing ARCHPAR lanes: " + ", ".join(sorted(missing)))
+    if set(ids) != EXPECTED_LANES:
+        missing = sorted(EXPECTED_LANES - set(ids))
+        unexpected = sorted(set(ids) - EXPECTED_LANES)
+        raise ValueError("frontier lane roster mismatch; missing=" + repr(missing) + ", unexpected=" + repr(unexpected))
     graph = {}
     for lane in lanes:
         if not lane.get("next_falsifier") or not lane.get("comparators"):
