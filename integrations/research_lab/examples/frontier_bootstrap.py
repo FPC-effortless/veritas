@@ -17,6 +17,13 @@ from trainlab.runner import read_json
 EXAMPLES = Path(__file__).resolve().parent
 MANIFEST = EXAMPLES / "frontier_unified_program.json"
 SEVEN = EXAMPLES / "seven_architecture_backlog.json"
+EXPECTED_LANES = frozenset({
+    "TAC_CORE", "PSN", "PSN2", "DPSL", "BOUNDED_FIELD", "ATLAS_CASSA",
+    "USEF_X", "NSF_V8_NFD", "FLOCK_COLLECT", "SSA", "PRS", "SCM_SIE",
+    "GEOMETRIC_KAKEYA", "TOKENIZATION", "LEARNING_OBJECTIVES", "GPU_KERNELS",
+    "MEMORY_GOVERNANCE", "TAC_OCR",
+})
+
 ARCHPAR_IDS = {
     "PSN": "PSN",
     "PSN2": "PSN2",
@@ -39,6 +46,10 @@ def validate(manifest, historic):
     ids = [lane["id"] for lane in lanes]
     if len(set(ids)) != len(ids):
         raise ValueError("duplicate lane ID")
+    if set(ids) != EXPECTED_LANES:
+        missing = sorted(EXPECTED_LANES - set(ids))
+        unexpected = sorted(set(ids) - EXPECTED_LANES)
+        raise ValueError("frontier lane roster mismatch; missing=" + repr(missing) + ", unexpected=" + repr(unexpected))
     if len(set(x["id"] for x in manifest["benchmarks"])) != len(manifest["benchmarks"]):
         raise ValueError("duplicate benchmark ID")
     if set(ARCHPAR_IDS) != {x["id"] for x in historic["lanes"]}:
