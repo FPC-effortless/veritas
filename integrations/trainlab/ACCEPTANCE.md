@@ -8,6 +8,9 @@ or commercial qualification.
 ## Acceptance rules
 
 - Start from the exact commit under review and record its full SHA.
+- Identify a fetchable Git ref that contains that commit: a branch, tag, or
+  GitHub pull-request ref such as `refs/pull/627/head`. A fresh clone of the
+  default branch does **not** necessarily contain an unmerged PR commit.
 - Use a new temporary directory and a fresh clone; do not reuse an editable
   install, virtual environment, run store, model cache, or prior outputs.
 - Record UTC start and end times. The ten-minute target is met only when the
@@ -27,10 +30,22 @@ Run from a shell with Git and Python 3.11 or newer available. The commands
 below follow the repository quickstart; use a local virtual environment if
 required by the host's Python packaging policy.
 
+Set `REVIEWED_REF` to a branch, tag, or pull-request ref containing the exact
+commit being evaluated. Set `REVIEWED_SHA` to that full 40-character commit
+SHA. For an unmerged pull request, use its advertised PR ref (for example,
+`refs/pull/627/head`), not an assumption that the commit is already on
+`main`.
+
 ```bash
+REVIEWED_REF=refs/pull/<pr-number>/head
+REVIEWED_SHA=<full-reviewed-commit-sha>
+
 git clone https://github.com/FPC-effortless/veritas.git veritas-fresh
 cd veritas-fresh
-git checkout <reviewed-commit-sha>
+git fetch --no-tags origin "$REVIEWED_REF"
+git checkout --detach "$REVIEWED_SHA"
+test "$(git rev-parse HEAD)" = "$REVIEWED_SHA"
+git merge-base --is-ancestor "$REVIEWED_SHA" FETCH_HEAD
 git rev-parse HEAD
 python --version
 
@@ -40,6 +55,11 @@ trainlab run examples/linear.json
 trainlab run examples/mean.json
 trainlab serve --experiments examples
 ```
+
+The equality check proves the checkout is the requested commit. The ancestry
+check proves that commit is reachable from the fetched review ref. If either
+check fails, stop and record **INCOMPLETE**; do not silently substitute the
+default branch or a different commit.
 
 Open the printed `http://127.0.0.1:8765` address on the same machine.
 Confirm the two runs are visible, their status and metrics are present, and
@@ -64,6 +84,7 @@ Copy this table into the acceptance report and fill it from observations.
 | Field | Observed value |
 |---|---|
 | Reviewed commit SHA | NOT RECORDED |
+| Reviewed fetch ref | NOT RECORDED |
 | Fresh clone URL / checkout status | NOT RECORDED |
 | UTC start | NOT RECORDED |
 | UTC end | NOT RECORDED |
