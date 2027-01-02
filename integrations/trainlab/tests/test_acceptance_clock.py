@@ -1,10 +1,15 @@
-import sys
+import importlib.util
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from acceptance_clock import REQUIRED_CHECKS, build_result
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "acceptance_clock.py"
+SPEC = importlib.util.spec_from_file_location("acceptance_clock", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC is not None and SPEC.loader is not None
+SPEC.loader.exec_module(MODULE)
+REQUIRED_CHECKS = MODULE.REQUIRED_CHECKS
+build_result = MODULE.build_result
 
 
 class AcceptanceClockTests(unittest.TestCase):
